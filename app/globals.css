@@ -1150,6 +1150,6 @@ button.channel-sidebar-close{display:none!important}
   .workspace-page.has-workspace-main-sidebar:has(.workspace-crm-sidebar){position:relative;display:block;width:100vw;max-width:100vw;overflow-x:hidden}
   .workspace-page.has-workspace-main-sidebar:has(.workspace-crm-sidebar) .workspace-main.is-crm-open{display:block;width:100vw;max-width:100vw;min-width:0;margin-left:0!important;transform:none!important}
   .workspace-page.has-workspace-main-sidebar:has(.workspace-crm-sidebar) .crm-page-content{width:100vw;max-width:100vw;overflow-x:hidden}
-  .workspace-sidebar>nav{justify-content:flex-start;overflow-y:auto;padding-bottom:14px}
-  .workspace-sidebar>.workspace-user-profile{position:relative;z-index:2;min-height:64px;flex-basis:64px;margin-top:0;background:#fafafa}
+  .workspace-sidebar>nav{justify-content:flex-start;overflow-y:auto;padding-bottom:90px!important}
+  .workspace-sidebar>.workspace-user-profile{position:relative;z-index:2;min-height:78px;flex:0 0 78px;margin-top:0;padding-top:12px!important;background:#fafafa}
 }
