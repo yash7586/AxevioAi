@@ -70,7 +70,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (mode === "sign-in") {
-      router.push("/dashboard");
+      router.push("/dashboard/home");
       return;
     }
     setNotice(
