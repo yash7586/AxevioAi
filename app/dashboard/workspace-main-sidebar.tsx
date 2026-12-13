@@ -18,6 +18,18 @@ export default function WorkspaceMainSidebar({ active }: { active: "WhatsApp" | 
     return () => window.removeEventListener("axevio:open-main-sidebar", open);
   }, []);
 
+  useEffect(() => {
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (!window.matchMedia("(max-width: 1000px)").matches) return;
+      const target = event.target as Element | null;
+      if (target?.closest(".workspace-main-sidebar, .workspace-whatsapp-sidebar, .workspace-gmail-sidebar, .workspace-crm-sidebar, .mobile-main-sidebar-trigger")) return;
+      setMobileOpen(false);
+      window.dispatchEvent(new Event("axevio:close-channel-sidebar"));
+    }
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, [mobileOpen]);
+
   function toggleSidebar() {
     setCollapsed((value) => {
       const next = !value;
