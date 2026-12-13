@@ -1098,6 +1098,41 @@ button.channel-sidebar-close{display:none!important}
   .workspace-page.has-workspace-main-sidebar .workspace-crm-sidebar.is-mobile-open{width:60vw!important;max-width:60vw!important}
 }
 
+/* Use the company mark in the workspace brand instead of the decorative
+   divider. Keep it monochrome and visible in both expanded and collapsed
+   sidebar states. */
+.workspace-brand-mark{
+  display:block!important;
+  width:25px!important;
+  height:25px!important;
+  flex:0 0 25px;
+  font-size:0!important;
+  line-height:0!important;
+  transform:none!important;
+  background:url('/axevio-mark.png') center/contain no-repeat;
+}
+.workspace-company-logo{
+  display:block;
+  width:25px;
+  height:25px;
+  flex:0 0 25px;
+  object-fit:contain;
+}
+.workspace-sidebar.is-collapsed .workspace-brand-mark{
+  display:block!important;
+  width:25px!important;
+  height:25px!important;
+}
+.workspace-sidebar.is-collapsed .workspace-company-logo{
+  display:block;
+  width:25px;
+  height:25px;
+  flex:0 0 25px;
+}
+.workspace-brand .workspace-collapse-icon{display:block;stroke:#4f5053;stroke-width:2}
+.workspace-sidebar.is-collapsed .workspace-brand-mark,.workspace-sidebar.is-collapsed .workspace-company-logo{display:none!important}
+.main-module-page .workspace-sidebar.is-collapsed .workspace-nav-group a{justify-content:center;padding:0;font-size:0;gap:0}
+
 /* Keep the main-menu control beside the channel drawer close control. */
 @media(max-width:700px){
   .channel-sidebar-close{display:none!important}
