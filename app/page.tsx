@@ -35,21 +35,18 @@ function Brand() {
 }
 
 function AxevioHeroAnimation() {
-  const flowSteps = [
-    { service: "WhatsApp", title: "New request", detail: "Conversation received", status: "Received" },
-    { service: "Calendly", title: "Find a time", detail: "Booking options shared", status: "Booked" },
-    { service: "Gmail", title: "Send the details", detail: "Confirmation sent", status: "Sent" },
-    { service: "Zoho", title: "Update the record", detail: "Customer details synced", status: "Synced" },
-  ];
-  return <div className="hero-flow-animation" role="img" aria-label="A customer request moves from WhatsApp to a Calendly booking, Gmail confirmation, and Zoho CRM update">
-    <div className="hero-flow-trigger hero-flow-trigger-trial"><span className="hero-trigger-mark" aria-hidden="true">7</span><span><small>TRY AXEVIO AI</small><b>7-day trial period</b></span><i aria-hidden="true">↗</i></div>
-    <svg className="hero-flow-route hero-flow-route-desktop" viewBox="0 0 1000 120" preserveAspectRatio="none" fill="none" aria-hidden="true"><path className="hero-flow-route-base" d="M44 60 C150 60 160 42 250 60 S410 78 500 60 S660 42 750 60 S870 60 956 60"/><path className="hero-flow-route-draw" pathLength="100" d="M44 60 C150 60 160 42 250 60 S410 78 500 60 S660 42 750 60 S870 60 956 60"/><circle className="hero-flow-cursor" r="5"><animateMotion dur="3.3s" begin=".18s" fill="freeze" calcMode="spline" keySplines=".2 .7 .25 1" keyTimes="0;1" path="M44 60 C150 60 160 42 250 60 S410 78 500 60 S660 42 750 60 S870 60 956 60"/></circle></svg>
-    <svg className="hero-flow-route hero-flow-route-mobile" viewBox="0 0 100 420" preserveAspectRatio="none" fill="none" aria-hidden="true"><path className="hero-flow-route-base" d="M50 8 C48 67 52 76 50 132 S48 206 50 268 S52 345 50 412"/><path className="hero-flow-route-draw" pathLength="100" d="M50 8 C48 67 52 76 50 132 S48 206 50 268 S52 345 50 412"/><circle className="hero-flow-cursor" r="3.2"><animateMotion dur="3.3s" begin=".18s" fill="freeze" calcMode="spline" keySplines=".2 .7 .25 1" keyTimes="0;1" path="M50 8 C48 67 52 76 50 132 S48 206 50 268 S52 345 50 412"/></circle></svg>
-    <div className="hero-flow-steps">{flowSteps.map((step, index) => <article className={`hero-flow-step hero-flow-step-${index + 1}`} key={step.service}>
-      <div className="hero-flow-step-top"><span>0{index + 1}</span><i /></div>
-      <div className="hero-flow-step-main"><ServiceIcon service={step.service} /><span><b>{step.title}</b><small>{step.detail}</small></span></div>
-      <span className="hero-flow-status">{step.status}</span>
-    </article>)}</div>
+  return <div className="hero-phone-scene" role="img" aria-label="Axevio AI WhatsApp conversation showing available appointment times">
+    <div className="hero-phone-glow" aria-hidden="true" />
+    <div className="hero-phone">
+      <div className="hero-phone-speaker" aria-hidden="true" />
+      <div className="hero-phone-header"><span className="hero-phone-back">‹</span><span className="hero-phone-avatar"><img src="/axevio-mark.png" alt="" /></span><span className="hero-phone-contact"><small>Business Account</small></span><span className="hero-phone-signal" aria-hidden="true">•••</span></div>
+      <div className="hero-chat">
+        <div className="hero-chat-bubble hero-chat-in">Hi, I want to book a consultation <small>10:24</small></div>
+        <div className="hero-chat-bubble hero-chat-out"><b>Sure! Here are available slots:</b><span>▣ &nbsp; Tue, 10:00 AM</span><span>▣ &nbsp; Wed, 2:00 PM</span><span>▣ &nbsp; Fri, 11:00 AM</span><small>10:24&nbsp; ✓✓</small></div>
+      </div>
+      <div className="hero-phone-composer"><span>☺</span><i>Type a message...</i><span>⌕</span><b>➤</b></div>
+    </div>
+    <div className="hero-whatsapp-badge"><img src="/brand-icons/whatsapp.svg" alt="" /></div>
   </div>;
 }
 
@@ -79,7 +76,7 @@ export default function Home() {
       <a href="#services" onClick={() => setMenuOpen(false)}>Services <span>⌄</span></a><a href="/how-it-works" onClick={() => setMenuOpen(false)}>How it works</a><a href="/pricing" onClick={() => setMenuOpen(false)}>Pricing</a><a href="#integrations" onClick={() => setMenuOpen(false)}>Integrations <span>⌄</span></a><a href="#faq" onClick={() => setMenuOpen(false)}>FAQs</a>
     </nav><div className="nav-actions"><a className="login" href="/contact">Contact</a><a className="button button-dark nav-cta" href="/sign-up">Sign up <span>↗</span></a><button className="menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">☰</button></div></div></header>
 
-    <section className="hero"><div className="hero-glow" /><div className="hero-copy"><div className="eyebrow"><span className="sparkle">✳</span> AXEVIO AI <i /> AUTOMATION</div><h1>Make work flow.<br /><em>Automatically.</em></h1><p>Connect WhatsApp, Calendly, Gmail, and Zoho to keep conversations, bookings, and customer records moving together.</p><a className="button button-dark hero-button" href="#services">Explore what you can automate <span>↗</span></a><div className="platforms"><span>Connected workflows</span>{services.map((service) => <b key={service.name}><ServiceIcon service={service.name} />{service.name}</b>)}</div></div><div className="hero-art"><AxevioHeroAnimation /></div></section>
+    <section className="hero"><div className="hero-glow" /><div className="hero-copy"><h1>Make work flow.<br /><em>Automatically.</em></h1><p>Connect WhatsApp, Calendly, Gmail, and Zoho to keep conversations, bookings, and customer records moving together.</p><a className="button button-dark hero-button" href="#services">Explore what you can automate <span>↗</span></a><div className="platforms"><span>Connected workflows</span>{services.map((service) => <b key={service.name}><ServiceIcon service={service.name} />{service.name}</b>)}</div></div><div className="hero-art"><AxevioHeroAnimation /></div></section>
 
     <section className="trusted" id="integrations"><div className="partner-strip" aria-label="Our partners"><span className="partner-kicker">IN PARTNERSHIP WITH</span><div className="partner-logos"><div className="partner-logo partner-google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.5H5.8v5.3C9.2 39.4 16 44 24 44Z"/><path fill="#FBBC05" d="M12.6 27.4a12 12 0 0 1 0-6.8v-5.3H5.8a20 20 0 0 0 0 17.4l6.8-5.3Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.9-5.9C34.1 6 29.5 4 24 4 16 4 9.2 8.6 5.8 15.3l6.8 5.3c1.6-4.9 6.1-8.5 11.4-8.5Z"/></svg><span>Google</span></div><div className="partner-logo partner-meta"><img src="/brand-icons/meta.svg" alt="Meta" /></div></div></div><p>Bring your everyday tools into one connected workflow</p><div className="logos">{services.map((service) => <span className={`service-logo ${service.className}-logo`} key={service.name}><ServiceIcon service={service.name} />{service.name}</span>)}</div></section>
 
