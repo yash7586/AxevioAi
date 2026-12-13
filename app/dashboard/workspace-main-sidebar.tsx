@@ -1,0 +1,46 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { dashboardRouteByLabel, navGroups, WorkspaceIcon } from "./page";
+
+export default function WorkspaceMainSidebar({ active }: { active: "WhatsApp" | "Gmail" | "CRM" }) {
+  const [collapsed, setCollapsed] = useState(true);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    document.body.dataset.axevioSidebar = collapsed ? "collapsed" : "expanded";
+    return () => { delete document.body.dataset.axevioSidebar; };
+  }, [collapsed]);
+
+  useEffect(() => {
+    const open = openMobileMainSidebar;
+    window.addEventListener("axevio:open-main-sidebar", open);
+    return () => window.removeEventListener("axevio:open-main-sidebar", open);
+  }, []);
+
+  function toggleSidebar() {
+    setCollapsed((value) => {
+      const next = !value;
+      window.localStorage.setItem("axevio-main-sidebar-collapsed", String(next));
+      return next;
+    });
+  }
+
+  function openChannel(path: string) {
+    window.localStorage.setItem("axevio-main-sidebar-collapsed", "true");
+    window.location.assign(path);
+  }
+
+  function openMobileMainSidebar() {
+    setCollapsed(false);
+    setMobileOpen(true);
+    window.localStorage.setItem("axevio-main-sidebar-collapsed", "false");
+    window.dispatchEvent(new Event("axevio:close-channel-sidebar"));
+  }
+
+  return <><button className="mobile-main-sidebar-trigger" type="button" onClick={openMobileMainSidebar} aria-label="Open main menu">☰</button><aside className={`workspace-sidebar workspace-main-sidebar ${collapsed ? "is-collapsed" : ""} ${mobileOpen ? "is-mobile-main-open" : ""}`}>
+    <div className="workspace-brand"><span className="workspace-brand-mark">|</span><span className="workspace-brand-name">Axevio</span><button className="workspace-collapse-button" type="button" onClick={() => { setMobileOpen(false); toggleSidebar(); }} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}><svg className="workspace-collapse-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={collapsed ? "M8 7l5 5-5 5M14 7l5 5-5 5" : "M16 7l-5 5 5 5M10 7l-5 5 5 5"} /></svg></button></div>
+    <nav>{navGroups.map((group) => <div className="workspace-nav-group" key={group.label}><p>{group.label}</p>{group.items.map(([icon, label]) => <button className={active === label ? "active" : ""} type="button" key={label} onClick={() => { setMobileOpen(false); if (label === "WhatsApp") openChannel("/dashboard/whatsapp"); else if (label === "Gmail") openChannel("/dashboard/gmail"); else if (label === "CRM") openChannel("/dashboard/crm"); else openChannel(`/dashboard/${dashboardRouteByLabel[label] ?? "home"}`); }}><span><WorkspaceIcon name={icon} /></span>{label}</button>)}</div>)}</nav>
+    <div className="workspace-user-profile"><div className="workspace-profile-image" aria-hidden="true">YR</div><div className="workspace-profile-copy"><strong>Yash Raj</strong><small>demo@axevio.ai</small></div><button className="workspace-logout-button" type="button" onClick={() => window.location.assign("/sign-in")} aria-label="Log out" title="Log out"><svg className="workspace-logout-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5M9 12h12" /></svg></button></div>
+  </aside></>;
+}

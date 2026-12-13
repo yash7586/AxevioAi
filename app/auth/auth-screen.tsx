@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 type AuthMode = "sign-up" | "sign-in" | "forgot-password";
 
@@ -60,6 +61,7 @@ function AuthMascot({ mode }: { mode: AuthMode }) {
 }
 
 export function AuthScreen({ mode }: { mode: AuthMode }) {
+  const router = useRouter();
   const [notice, setNotice] = useState("");
   const current = copy[mode];
   const isSignUp = mode === "sign-up";
@@ -67,6 +69,10 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mode === "sign-in") {
+      router.push("/dashboard");
+      return;
+    }
     setNotice(
       isForgotPassword
         ? "Password reset is a preview only. No email was sent."
@@ -115,15 +121,17 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 
           <label className="auth-field">
             <span>Email address</span>
-            <input autoComplete="email" name="email" placeholder="Enter your email" required type="email" />
+            <input autoComplete="email" defaultValue={mode === "sign-in" ? "demo@axevio.ai" : undefined} name="email" placeholder="Enter your email" required type="email" />
           </label>
 
           {!isForgotPassword && (
             <label className="auth-field">
               <span>Password</span>
-              <input autoComplete={isSignUp ? "new-password" : "current-password"} minLength={8} name="password" placeholder="Enter your password" required type="password" />
+              <input autoComplete={isSignUp ? "new-password" : "current-password"} defaultValue={mode === "sign-in" ? "demo1234" : undefined} minLength={8} name="password" placeholder="Enter your password" required type="password" />
             </label>
           )}
+
+          {mode === "sign-in" && <p className="auth-demo-credentials">Demo account prefilled · any values are accepted</p>}
 
           {mode === "sign-in" && (
             <Link className="auth-forgot-link" href="/forgot-password">Forgot password?</Link>
