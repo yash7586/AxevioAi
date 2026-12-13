@@ -1143,3 +1143,11 @@ button.channel-sidebar-close{display:none!important}
   .crm-settings-row>div{margin:12px 0 15px}
   .crm-settings-row .crm-primary-action{width:100%}
 }
+
+/* CRM mobile shell must occupy the viewport, independent of the desktop
+   sidebar offset rules above. */
+@media(max-width:1000px){
+  .workspace-page.has-workspace-main-sidebar:has(.workspace-crm-sidebar){position:relative;display:block;width:100vw;max-width:100vw;overflow-x:hidden}
+  .workspace-page.has-workspace-main-sidebar:has(.workspace-crm-sidebar) .workspace-main.is-crm-open{display:block;width:100vw;max-width:100vw;min-width:0;margin-left:0!important;transform:none!important}
+  .workspace-page.has-workspace-main-sidebar:has(.workspace-crm-sidebar) .crm-page-content{width:100vw;max-width:100vw;overflow-x:hidden}
+}
