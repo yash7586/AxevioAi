@@ -20,10 +20,10 @@ const team = [
     bio: "Ashish focuses on connecting AI capabilities with familiar tools, so useful context can move along with the task.",
   },
   {
-    name: "Deepanshu Prasad",
+    name: "Dipanshu Prasad",
     role: "Software Developer",
     focus: "SOFTWARE ENGINEERING",
-    bio: "Deepanshu develops the software behind each handoff, creating a steady path from a new request through completion.",
+    bio: "Dipanshu develops the software behind each handoff, creating a steady path from a new request through completion.",
   },
   {
     name: "Aditya Yadav",

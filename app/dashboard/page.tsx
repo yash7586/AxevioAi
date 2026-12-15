@@ -1,16 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export const navGroups = [
-  { label: "Overview", items: [["dashboard", "Home"], ["today", "Today"]] },
+  { label: "Overview", items: [["dashboard", "Dashboard"], ["today", "Today"]] },
   { label: "Engage", items: [["whatsapp", "WhatsApp"], ["gmail", "Gmail"], ["contacts", "Contacts"], ["accounts", "Companies"], ["crm", "CRM"], ["meetings", "Bookings"]] },
   { label: "Automate", items: [["flows", "Flows"], ["approvals", "Approvals"], ["templates", "Templates"]] },
   { label: "Insights", items: [["activities", "Activity"], ["reports", "Analytics"], ["run-history", "Run History"]] },
   { label: "Workspace", items: [["integrations", "Integrations"], ["team", "Team & Roles"], ["settings", "Settings"], ["billing", "Billing"]] },
 ] as const;
 
-export const dashboardRouteByLabel: Record<string, string> = { Home: "home", Today: "today", Contacts: "contacts", Companies: "companies", Bookings: "bookings", Flows: "flows", Approvals: "approvals", Templates: "templates", Activity: "activity", Analytics: "analytics", "Run History": "run-history", Integrations: "integrations", "Team & Roles": "team-roles", Settings: "settings", Billing: "billing" };
+export const dashboardRouteByLabel: Record<string, string> = { Dashboard: "home", Today: "today", Contacts: "contacts", Companies: "companies", Bookings: "bookings", Flows: "flows", Approvals: "approvals", Templates: "templates", Activity: "activity", Analytics: "analytics", "Run History": "run-history", Integrations: "integrations", "Team & Roles": "team-roles", Settings: "settings", Billing: "billing" };
 
 export const whatsappNavGroups = [
   { label: "Conversations", items: [["inbox", "Inbox"], ["reports", "Chat Analytics"], ["assign", "Chat Assignment"]] },
@@ -122,37 +123,7 @@ export function WhatsAppPage({ page }: { page: string }) {
 }
 
 export default function DashboardPage() {
-  const [active, setActive] = useState("Companies");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-
-  function toggleSidebar() {
-    setCollapsed((value) => !value);
-    setMenuOpen(false);
-  }
-
-  return (
-    <main className="workspace-page">
-      <aside className={`workspace-sidebar ${menuOpen ? "is-open" : ""} ${collapsed ? "is-collapsed" : ""}`}>
-        <div className="workspace-brand"><span className="workspace-brand-mark">|</span><span className="workspace-brand-name">Axevio</span><button className="workspace-collapse-button" onClick={toggleSidebar} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}><svg className="workspace-collapse-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={collapsed ? "M8 7l5 5-5 5M14 7l5 5-5 5" : "M16 7l-5 5 5 5M10 7l-5 5 5 5"} /></svg></button></div>
-        <nav>
-          {navGroups.map((group) => <div className="workspace-nav-group" key={group.label}>
-            <p>{group.label}</p>
-            {group.items.map(([icon, label]) => <button className={active === label ? "active" : ""} aria-current={active === label ? "page" : undefined} key={label} onClick={() => { if (["WhatsApp", "Gmail", "CRM"].includes(label)) { window.localStorage.setItem("axevio-main-sidebar-collapsed", "true"); window.location.assign(`/dashboard/${label === "WhatsApp" ? "whatsapp" : label.toLowerCase()}`); return; } window.location.assign(`/dashboard/${dashboardRouteByLabel[label] ?? "home"}`); }}><span><WorkspaceIcon name={icon} /></span>{label}</button>)}
-          </div>)}
-        </nav>
-        <div className="workspace-user-profile">
-          <div className="workspace-profile-image" aria-hidden="true">YR</div>
-          <div className="workspace-profile-copy"><strong>Yash Raj</strong><small>demo@axevio.ai</small></div>
-          <button className="workspace-logout-button" type="button" onClick={() => window.location.assign("/sign-in")} aria-label="Log out" title="Log out"><svg className="workspace-logout-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5M9 12h12" /></svg></button>
-        </div>
-      </aside>
-
-      <section className={collapsed ? "workspace-main is-sidebar-collapsed" : "workspace-main"}>
-        <header className="workspace-topbar">
-          <button className="workspace-menu-button" onClick={() => { setMenuOpen(true); setCollapsed(false); }} aria-label="Open menu">☰</button>
-        </header>
-      </section>
-    </main>
-  );
+  const router = useRouter();
+  useEffect(() => { router.replace("/dashboard/home"); }, [router]);
+  return <main className="workspace-page" aria-busy="true" />;
 }
