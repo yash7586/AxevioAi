@@ -7,7 +7,7 @@ import { dashboardRouteByLabel } from "../page";
 
 function MainModuleRoute() {
   const params = useParams<{ page: string }>();
-  const label = Object.entries(dashboardRouteByLabel).find(([, route]) => route === params.page)?.[0] ?? "Home";
+  const label = Object.entries(dashboardRouteByLabel).find(([, route]) => route === params.page)?.[0] ?? "Dashboard";
   return <MainModulePage page={label} />;
 }
 
