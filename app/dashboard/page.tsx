@@ -75,6 +75,75 @@ function WhatsAppPageFrame({ title, subtitle, action, hideHeading = false, child
   </div>;
 }
 
+type WhatsAppAssignmentRule = "round-robin" | "equal-load";
+type WhatsAppAssignmentSettingsState = { rule: WhatsAppAssignmentRule | null; onlineOnly: boolean };
+const assignmentSettingsStorageKey = "axevio-whatsapp-assignment-settings";
+
+function WhatsAppAssignmentSettings() {
+  const [savedSettings, setSavedSettings] = useState<WhatsAppAssignmentSettingsState>({ rule: null, onlineOnly: false });
+  const [draftSettings, setDraftSettings] = useState<WhatsAppAssignmentSettingsState>({ rule: null, onlineOnly: false });
+  const [status, setStatus] = useState("");
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(assignmentSettingsStorageKey);
+      if (!stored) return;
+      const parsed = JSON.parse(stored) as Partial<WhatsAppAssignmentSettingsState>;
+      const settings: WhatsAppAssignmentSettingsState = {
+        rule: parsed.rule === "round-robin" || parsed.rule === "equal-load" ? parsed.rule : null,
+        onlineOnly: parsed.onlineOnly === true,
+      };
+      setSavedSettings(settings);
+      setDraftSettings(settings);
+    } catch {
+      window.localStorage.removeItem(assignmentSettingsStorageKey);
+    }
+  }, []);
+
+  const saveSettings = () => {
+    try {
+      window.localStorage.setItem(assignmentSettingsStorageKey, JSON.stringify(draftSettings));
+      setSavedSettings(draftSettings);
+      setStatus("Settings saved on this device. Live chat routing is not connected.");
+    } catch {
+      setStatus("Could not save settings in this browser.");
+    }
+  };
+
+  const cancelChanges = () => {
+    setDraftSettings(savedSettings);
+    setStatus("");
+  };
+
+  const ruleName = draftSettings.rule === "round-robin" ? "Round Robin" : draftSettings.rule === "equal-load" ? "Equal Load Balancing" : null;
+
+  return <div className="whatsapp-assignment-settings">
+    <div className="whatsapp-info-banner"><strong>When does Chat Assignment apply?</strong><span>Only for a brand-new customer or when a conversation moves from Closed to Open.</span></div>
+    <div className="whatsapp-panel whatsapp-assignment-panel">
+      <h2>Default Assignment Rule</h2>
+      <p>Choose one way to distribute conversations that do not match a custom rule.</p>
+      <div className="whatsapp-option-grid">
+        <label className={`whatsapp-assignment-option ${draftSettings.rule === "round-robin" ? "selected" : ""}`}>
+          <input type="checkbox" checked={draftSettings.rule === "round-robin"} onChange={() => { setDraftSettings(current => ({ ...current, rule: current.rule === "round-robin" ? null : "round-robin" })); setStatus(""); }} />
+          <span className="whatsapp-assignment-checkbox" aria-hidden="true">✓</span>
+          <strong>Round Robin</strong><span>Fixed rotation through each agent.</span><b>Best for: predictable turn-taking.</b>
+        </label>
+        <label className={`whatsapp-assignment-option ${draftSettings.rule === "equal-load" ? "selected" : ""}`}>
+          <input type="checkbox" checked={draftSettings.rule === "equal-load"} onChange={() => { setDraftSettings(current => ({ ...current, rule: current.rule === "equal-load" ? null : "equal-load" })); setStatus(""); }} />
+          <span className="whatsapp-assignment-checkbox" aria-hidden="true">✓</span>
+          <strong>Equal Load Balancing</strong><span>Assigns to the agent with the fewest open chats.</span><b>Best for: uneven availability.</b>
+        </label>
+      </div>
+      <div className="whatsapp-warning">{ruleName ? `${ruleName} selected. Save changes to store this preference.` : "No default rule selected. Unmatched conversations will remain unassigned."}</div>
+      <div className="whatsapp-toggle-row">
+        <label className="whatsapp-assignment-online-option"><input type="checkbox" checked={draftSettings.onlineOnly} onChange={event => { setDraftSettings(current => ({ ...current, onlineOnly: event.target.checked })); setStatus(""); }} /><span className="whatsapp-assignment-checkbox" aria-hidden="true">✓</span><span><strong>Assign only to Online agents</strong><small>Skip agents who are Away or Offline.</small></span></label>
+        <div className="whatsapp-assignment-actions"><button type="button" className="whatsapp-assignment-cancel" onClick={cancelChanges}>Cancel</button><button type="button" className="whatsapp-assignment-save" onClick={saveSettings}>Save changes</button></div>
+      </div>
+      <p className="whatsapp-assignment-status" role="status">{status || "Settings are stored only in this browser; connect a routing service to apply them to live chats."}</p>
+    </div>
+  </div>;
+}
+
 function WhatsAppEmptyState({ title, text, action }: { title: string; text: string; action?: string }) {
   return <div className="whatsapp-empty"><div className="whatsapp-empty-mark">＋</div><h2>{title}</h2><p>{text}</p>{action && <button className="whatsapp-primary-action">{action}</button>}</div>;
 }
@@ -321,19 +390,7 @@ export function WhatsAppPage({ page }: { page: string }) {
       return <WhatsAppPageFrame title="Conversation Analytics" subtitle="Find out if customers are getting timely responses and their issues resolved quickly." hideHeading><WhatsAppAnalyticsFilters /><WhatsAppAnalyticsSummary /><WhatsAppAnalyticsCharts /></WhatsAppPageFrame>;
     case "Chat Assignment":
       return <WhatsAppPageFrame title="Chat Assignment" subtitle="Control how incoming conversations are routed to your agents.">
-        <div className="whatsapp-assignment-settings">
-          <div className="whatsapp-info-banner"><strong>When does Chat Assignment apply?</strong><span>Only for a brand-new customer or when a conversation moves from Closed to Open.</span></div>
-          <div className="whatsapp-panel whatsapp-assignment-panel">
-            <h2>Default Assignment Rule</h2>
-            <p>Choose one way to distribute conversations that do not match a custom rule.</p>
-            <div className="whatsapp-option-grid">
-              <div><strong>Round Robin</strong><span>Fixed rotation through each agent.</span><b>Best for: predictable turn-taking.</b></div>
-              <div><strong>Equal Load Balancing</strong><span>Assigns to the agent with the fewest open chats.</span><b>Best for: uneven availability.</b></div>
-            </div>
-            <div className="whatsapp-warning">No default rule selected. Unmatched conversations will remain unassigned.</div>
-            <div className="whatsapp-toggle-row"><div><strong>Assign only to Online agents</strong><span>Skip agents who are Away or Offline.</span></div><span className="whatsapp-toggle" aria-hidden="true" /></div>
-          </div>
-        </div>
+        <WhatsAppAssignmentSettings />
       </WhatsAppPageFrame>;
     case "Campaigns":
       return <WhatsAppPageFrame title="Campaigns" subtitle="Create and manage WhatsApp broadcasts and trigger-based messages." action="New Campaign"><div className="whatsapp-tabs"><button className="selected">One Time Campaigns</button><button>Ongoing Campaigns</button><button>API Campaigns</button></div><div className="whatsapp-filter-bar"><button>Status⌄</button><button>Category⌄</button><button>Created by⌄</button><button>Date set live⌄</button></div><WhatsAppTable columns={["Campaign name", "Status", "Category", "Created by", "Date set live"]} /></WhatsAppPageFrame>;
