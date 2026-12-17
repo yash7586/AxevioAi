@@ -75,6 +75,75 @@ function WhatsAppPageFrame({ title, subtitle, action, hideHeading = false, child
   </div>;
 }
 
+type WhatsAppAssignmentRule = "round-robin" | "equal-load";
+type WhatsAppAssignmentSettingsState = { rule: WhatsAppAssignmentRule | null; onlineOnly: boolean };
+const assignmentSettingsStorageKey = "axevio-whatsapp-assignment-settings";
+
+function WhatsAppAssignmentSettings() {
+  const [savedSettings, setSavedSettings] = useState<WhatsAppAssignmentSettingsState>({ rule: null, onlineOnly: false });
+  const [draftSettings, setDraftSettings] = useState<WhatsAppAssignmentSettingsState>({ rule: null, onlineOnly: false });
+  const [status, setStatus] = useState("");
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(assignmentSettingsStorageKey);
+      if (!stored) return;
+      const parsed = JSON.parse(stored) as Partial<WhatsAppAssignmentSettingsState>;
+      const settings: WhatsAppAssignmentSettingsState = {
+        rule: parsed.rule === "round-robin" || parsed.rule === "equal-load" ? parsed.rule : null,
+        onlineOnly: parsed.onlineOnly === true,
+      };
+      setSavedSettings(settings);
+      setDraftSettings(settings);
+    } catch {
+      window.localStorage.removeItem(assignmentSettingsStorageKey);
+    }
+  }, []);
+
+  const saveSettings = () => {
+    try {
+      window.localStorage.setItem(assignmentSettingsStorageKey, JSON.stringify(draftSettings));
+      setSavedSettings(draftSettings);
+      setStatus("Settings saved on this device. Live chat routing is not connected.");
+    } catch {
+      setStatus("Could not save settings in this browser.");
+    }
+  };
+
+  const cancelChanges = () => {
+    setDraftSettings(savedSettings);
+    setStatus("");
+  };
+
+  const ruleName = draftSettings.rule === "round-robin" ? "Round Robin" : draftSettings.rule === "equal-load" ? "Equal Load Balancing" : null;
+
+  return <div className="whatsapp-assignment-settings">
+    <div className="whatsapp-info-banner"><strong>When does Chat Assignment apply?</strong><span>Only for a brand-new customer or when a conversation moves from Closed to Open.</span></div>
+    <div className="whatsapp-panel whatsapp-assignment-panel">
+      <h2>Default Assignment Rule</h2>
+      <p>Choose one way to distribute conversations that do not match a custom rule.</p>
+      <div className="whatsapp-option-grid">
+        <label className={`whatsapp-assignment-option ${draftSettings.rule === "round-robin" ? "selected" : ""}`}>
+          <input type="checkbox" checked={draftSettings.rule === "round-robin"} onChange={() => { setDraftSettings(current => ({ ...current, rule: current.rule === "round-robin" ? null : "round-robin" })); setStatus(""); }} />
+          <span className="whatsapp-assignment-checkbox" aria-hidden="true">✓</span>
+          <strong>Round Robin</strong><span>Fixed rotation through each agent.</span><b>Best for: predictable turn-taking.</b>
+        </label>
+        <label className={`whatsapp-assignment-option ${draftSettings.rule === "equal-load" ? "selected" : ""}`}>
+          <input type="checkbox" checked={draftSettings.rule === "equal-load"} onChange={() => { setDraftSettings(current => ({ ...current, rule: current.rule === "equal-load" ? null : "equal-load" })); setStatus(""); }} />
+          <span className="whatsapp-assignment-checkbox" aria-hidden="true">✓</span>
+          <strong>Equal Load Balancing</strong><span>Assigns to the agent with the fewest open chats.</span><b>Best for: uneven availability.</b>
+        </label>
+      </div>
+      <div className="whatsapp-warning">{ruleName ? `${ruleName} selected. Save changes to store this preference.` : "No default rule selected. Unmatched conversations will remain unassigned."}</div>
+      <div className="whatsapp-toggle-row">
+        <label className="whatsapp-assignment-online-option"><input type="checkbox" checked={draftSettings.onlineOnly} onChange={event => { setDraftSettings(current => ({ ...current, onlineOnly: event.target.checked })); setStatus(""); }} /><span className="whatsapp-assignment-checkbox" aria-hidden="true">✓</span><span><strong>Assign only to Online agents</strong><small>Skip agents who are Away or Offline.</small></span></label>
+        <div className="whatsapp-assignment-actions"><button type="button" className="whatsapp-assignment-cancel" onClick={cancelChanges}>Cancel</button><button type="button" className="whatsapp-assignment-save" onClick={saveSettings}>Save changes</button></div>
+      </div>
+      <p className="whatsapp-assignment-status" role="status">{status || "Settings are stored only in this browser; connect a routing service to apply them to live chats."}</p>
+    </div>
+  </div>;
+}
+
 function WhatsAppEmptyState({ title, text, action }: { title: string; text: string; action?: string }) {
   return <div className="whatsapp-empty"><div className="whatsapp-empty-mark">＋</div><h2>{title}</h2><p>{text}</p>{action && <button className="whatsapp-primary-action">{action}</button>}</div>;
 }
@@ -114,11 +183,15 @@ function WhatsAppSampleWindowIndicator() {
 
 function WhatsAppSampleContactProfile({ onClose }: { onClose: () => void }) {
   const [activeTab, setActiveTab] = useState("Info");
+  const activeTabButtonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [onClose]);
+  useEffect(() => {
+    activeTabButtonRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+  }, [activeTab]);
 
   const tabs = [
     ["Info", "info"], ["Media & docs", "media"], ["Cart", "cart"],
@@ -146,7 +219,7 @@ function WhatsAppSampleContactProfile({ onClose }: { onClose: () => void }) {
 
   return <div className="whatsapp-contact-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="whatsapp-contact-dialog" role="dialog" aria-modal="true" aria-label="Sample customer profile">
-      <aside className="whatsapp-contact-sidebar"><h2>Contact</h2><nav aria-label="Contact details sections">{tabs.map(([label, icon]) => <button type="button" key={label} className={activeTab === label ? "active" : ""} onClick={() => setActiveTab(label)}><svg viewBox="0 0 24 24" aria-hidden="true">{icon === "info" ? <><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="9" r="2.5"/><path d="M7.5 18c.5-2.4 2-3.7 4.5-3.7s4 1.3 4.5 3.7M12 1v3"/></> : icon === "media" ? <><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><circle cx="9" cy="9" r="1.5"/><path d="m5 18 5-5 3 3 2-2 4 4"/></> : icon === "cart" || icon === "ecomm-orders" ? <><path d="M3 4h2l2.2 11h10.9l2-8H6"/><circle cx="9" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></> : icon === "orders" ? <><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></> : icon === "tracking" ? <><path d="M3 7h12v11H3zM15 11h4l3 3v4h-7"/><circle cx="7" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/></> : icon === "payments" ? <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h4"/></> : icon === "leads" ? <><circle cx="9" cy="8" r="3"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0M18 8v6m-3-3h6"/></> : icon === "campaigns" ? <><path d="M4 14V9a2 2 0 0 1 2-2h3l9-4v17l-9-4H6a2 2 0 0 1-2-2ZM9 16l2 5h4l-2.5-4"/><path d="M21 8v7"/></> : icon === "attributes" ? <><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></> : icon === "tags" ? <><path d="m20 13-7 7a2 2 0 0 1-3 0l-7-7V4h9l8 8a1 1 0 0 1 0 1Z"/><circle cx="8" cy="8" r="1"/></> : icon === "notes" ? <><path d="M5 3h14v18l-4-3H5zM8 8h8M8 12h8"/></> : icon === "lead-stage" ? <><path d="M5 21V4M5 5h13l-2 4 2 4H5"/></> : icon === "journey" ? <><circle cx="6" cy="6" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><path d="M8 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3M8 18h3a3 3 0 0 0 3-3"/></> : <><path d="M4 19V5M4 19h17"/><path d="m8 15 3-4 3 2 5-7"/></>}</svg><span>{label}</span><svg className="whatsapp-contact-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>)}</nav></aside>
+      <aside className="whatsapp-contact-sidebar"><h2>Contact</h2><nav aria-label="Contact details sections">{tabs.map(([label, icon]) => <button type="button" key={label} ref={activeTab === label ? activeTabButtonRef : undefined} className={activeTab === label ? "active" : ""} onClick={() => setActiveTab(label)}><svg viewBox="0 0 24 24" aria-hidden="true">{icon === "info" ? <><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="9" r="2.5"/><path d="M7.5 18c.5-2.4 2-3.7 4.5-3.7s4 1.3 4.5 3.7M12 1v3"/></> : icon === "media" ? <><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><circle cx="9" cy="9" r="1.5"/><path d="m5 18 5-5 3 3 2-2 4 4"/></> : icon === "cart" || icon === "ecomm-orders" ? <><path d="M3 4h2l2.2 11h10.9l2-8H6"/><circle cx="9" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></> : icon === "orders" ? <><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></> : icon === "tracking" ? <><path d="M3 7h12v11H3zM15 11h4l3 3v4h-7"/><circle cx="7" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/></> : icon === "payments" ? <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h4"/></> : icon === "leads" ? <><circle cx="9" cy="8" r="3"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0M18 8v6m-3-3h6"/></> : icon === "campaigns" ? <><path d="M4 14V9a2 2 0 0 1 2-2h3l9-4v17l-9-4H6a2 2 0 0 1-2-2ZM9 16l2 5h4l-2.5-4"/><path d="M21 8v7"/></> : icon === "attributes" ? <><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></> : icon === "tags" ? <><path d="m20 13-7 7a2 2 0 0 1-3 0l-7-7V4h9l8 8a1 1 0 0 1 0 1Z"/><circle cx="8" cy="8" r="1"/></> : icon === "notes" ? <><path d="M5 3h14v18l-4-3H5zM8 8h8M8 12h8"/></> : icon === "lead-stage" ? <><path d="M5 21V4M5 5h13l-2 4 2 4H5"/></> : icon === "journey" ? <><circle cx="6" cy="6" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><path d="M8 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3M8 18h3a3 3 0 0 0 3-3"/></> : <><path d="M4 19V5M4 19h17"/><path d="m8 15 3-4 3 2 5-7"/></>}</svg><span>{label}</span><svg className="whatsapp-contact-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>)}</nav></aside>
       <div className="whatsapp-contact-content"><header><strong>{activeTab}</strong><button type="button" onClick={onClose}>Close</button></header>
         {activeTab === "Info" ? <div className="whatsapp-contact-info"><div className="whatsapp-contact-identity"><span className="whatsapp-contact-avatar">S</span><strong>Sample Customer</strong></div><div className="whatsapp-contact-status-card" aria-label="Sample contact details">
           <div><span>Status</span><strong>Intervened</strong></div>
@@ -165,6 +238,114 @@ function WhatsAppSampleContactProfile({ onClose }: { onClose: () => void }) {
         <footer><button type="button" onClick={onClose}>Done</button></footer>
       </div>
     </section>
+  </div>;
+}
+
+const messageAnalyticsMetrics = ["Messages Sent", "Messages Seen", "Button Clicks", "Replies", "Failed Messages", "Chats Assigned to Agents", "Unassigned Chats"];
+const automationAnalyticsMetrics = ["Out of Office Message", "Welcome Message", "Delayed Message", "Workflow Conversations", "Custom Auto Replies"];
+const analyticsSummaryMetrics = [...messageAnalyticsMetrics, ...automationAnalyticsMetrics];
+const analyticsUnavailable = "—";
+
+function WhatsAppAnalyticsFilters() {
+  const [filters, setFilters] = useState({ Events: "All events", Tags: "All tags", Period: "Last 7 days" });
+  const [openFilter, setOpenFilter] = useState<string | null>(null);
+  const [exportNotice, setExportNotice] = useState("");
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const options: Record<keyof typeof filters, string[]> = {
+    Events: ["All events", "Sent", "Seen", "Button clicked", "Replied", "Failed", "Assigned to agent"],
+    Tags: ["All tags", "Tagged", "Untagged"],
+    Period: ["Last 7 days", "Last 30 days", "Last 90 days"],
+  };
+
+  useEffect(() => {
+    if (!openFilter) return;
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (event.target instanceof Node && !filtersRef.current?.contains(event.target)) setOpenFilter(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpenFilter(null); };
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [openFilter]);
+
+  const exportCsv = () => {
+    const rows: (string | number)[][] = [
+      ["Conversation Analytics export"],
+      ["Event filter", filters.Events], ["Tag filter", filters.Tags], ["Date range", filters.Period],
+      ["Metric", "Value"],
+      ...messageAnalyticsMetrics.map(label => [label, "Unavailable"]),
+      ...automationAnalyticsMetrics.map(label => [label, "Unavailable"]),
+      ["Note", "Analytics source is not connected; values are unavailable."],
+    ];
+    const csv = `\uFEFF${rows.map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\r\n")}`;
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `conversation-analytics-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setExportNotice("Analytics CSV downloaded. Metrics are marked unavailable until analytics is connected.");
+  };
+
+  return <div className="whatsapp-filter-bar whatsapp-analytics-filters" ref={filtersRef}>
+    {(["Events", "Tags", "Period"] as const).map(key => <div className="whatsapp-analytics-filter" key={key}>
+      <button type="button" aria-haspopup="menu" aria-expanded={openFilter === key} onClick={() => setOpenFilter(current => current === key ? null : key)}>{key === "Period" ? filters.Period : key === "Events" ? filters.Events : filters.Tags}<span aria-hidden="true">⌄</span></button>
+      {openFilter === key && <div className="whatsapp-analytics-menu" role="menu" aria-label={`${key} filter`}>{options[key].map(option => <button type="button" role="menuitemradio" aria-checked={filters[key] === option} className={filters[key] === option ? "selected" : ""} key={option} onClick={() => { setFilters(current => ({ ...current, [key]: option })); setOpenFilter(null); setExportNotice(""); }}>{option}<span aria-hidden="true">{filters[key] === option ? "✓" : ""}</span></button>)}</div>}
+    </div>)}
+    <button type="button" className="whatsapp-analytics-export" onClick={exportCsv}>Export data <span aria-hidden="true">↗</span></button>
+    {exportNotice && <span className="whatsapp-analytics-export-notice" role="status">{exportNotice}</span>}
+  </div>;
+}
+
+function WhatsAppAnalyticsSummary() {
+  return <section className="whatsapp-analytics-summary" aria-label="Message analytics summary">
+    <header><div><small>MESSAGE OVERVIEW</small><p>Key totals match the charts below.</p></div><span>Awaiting analytics data</span></header>
+    <div className="whatsapp-analytics-summary-grid">{analyticsSummaryMetrics.map(label => <article key={label}><span>{label}</span><strong>{analyticsUnavailable}</strong></article>)}</div>
+  </section>;
+}
+
+type AnalyticsChartType = "Line" | "Bar" | "Donut";
+
+function WhatsAppAnalyticsGraph({ eyebrow, title, labels, defaultType = "Bar" }: { eyebrow: string; title: string; labels: string[]; defaultType?: AnalyticsChartType }) {
+  const [chartType, setChartType] = useState<AnalyticsChartType>(defaultType);
+  const chartLabel = `${title} ${chartType.toLowerCase()} chart; no analytics data yet`;
+
+  return <section className="whatsapp-analytics-chart-card">
+    <header><div><small>{eyebrow}</small><h2>{title}</h2></div><div className="whatsapp-chart-type-switch" role="group" aria-label={`${title} chart type`}>
+      {(["Line", "Bar", "Donut"] as const).map(type => <button type="button" key={type} className={chartType === type ? "selected" : ""} aria-pressed={chartType === type} onClick={() => setChartType(type)}>{type}</button>)}
+    </div></header>
+    {chartType === "Line" && <>
+      <div className="whatsapp-line-chart" role="img" aria-label={chartLabel}>
+        <svg viewBox="0 0 560 220" preserveAspectRatio="none" aria-hidden="true"><path d="M44 20H550M44 60H550M44 100H550M44 140H550M44 180H550M44 20V180M128 20V180M212 20V180M296 20V180M380 20V180M464 20V180M550 20V180" /></svg>
+        <div><strong>No data yet</strong><span>Chart data will appear when analytics is connected.</span></div>
+      </div>
+      <div className="whatsapp-line-legend">{labels.map((label, index) => <span key={label}><i className={index === 1 ? "seen" : index === 2 ? "clicked" : index === 3 ? "replied" : index === 4 ? "failed" : "sent"}/>{label}</span>)}</div>
+    </>}
+    {chartType === "Bar" && <>
+      <div className="whatsapp-event-bars" role="img" aria-label={chartLabel}>
+        {labels.map((label, index) => <div className={`whatsapp-event-column event-${index % 5}`} key={label}><strong>—</strong><i><b /></i><span>{label}</span></div>)}
+      </div>
+      <p className="whatsapp-chart-no-data">No data yet · counts appear when analytics is connected.</p>
+    </>}
+    {chartType === "Donut" && <div className="whatsapp-donut-layout">
+      <div className="whatsapp-donut-chart" role="img" aria-label={chartLabel}><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="57" /></svg><span>—</span></div>
+      <div className="whatsapp-chart-legend">{labels.slice(0, 5).map((label, index) => <div key={label}><i className={index === 1 ? "resolved" : "responded"}/><span>{label}</span><b>—</b></div>)}<small>No data yet · counts appear when analytics is connected.</small></div>
+    </div>}
+  </section>;
+}
+
+function WhatsAppAnalyticsCharts() {
+  const messageEvents = ["Sent", "Seen", "Button clicks", "Replies", "Failed"];
+  const assignmentEvents = ["Assigned to agents", "Unassigned"];
+  return <div className="whatsapp-analytics-chart-grid">
+    <WhatsAppAnalyticsGraph eyebrow="MESSAGE ACTIVITY" title="Message activity over time" labels={messageEvents} defaultType="Line" />
+    <WhatsAppAnalyticsGraph eyebrow="TEAM WORKLOAD" title="Chat assignment" labels={assignmentEvents} defaultType="Donut" />
+    <WhatsAppAnalyticsGraph eyebrow="AUTOMATION" title="Automation messages sent" labels={automationAnalyticsMetrics} />
   </div>;
 }
 
@@ -201,20 +382,92 @@ function WhatsAppTable({ columns, rows = [] }: { columns: string[]; rows?: strin
   return <div className="whatsapp-table"><div className="whatsapp-table-row whatsapp-table-head">{columns.map((column) => <span key={column}>{column}</span>)}</div>{rows.length ? rows.map((row, index) => <div className="whatsapp-table-row" key={index}>{row.map((cell, cellIndex) => <span key={cellIndex}>{cell}</span>)}</div>) : <WhatsAppEmptyState title="No results found" text="Data will appear here once your WhatsApp activity begins." />}</div>;
 }
 
+function WhatsAppCampaignsView() {
+  const tabs = ["One Time Campaigns", "Ongoing Campaigns", "API Campaigns"] as const;
+  const filters = {
+    Status: ["All statuses", "Draft", "Scheduled", "Live", "Paused", "Completed", "Failed"],
+    Category: ["All categories", "Marketing", "Utility", "Authentication"],
+    "Created by": ["Anyone", "Me", "Team members"],
+    "Date set live": ["Any time", "Today", "Last 7 days", "Last 30 days", "Custom range"],
+  } as const;
+  type CampaignFilter = keyof typeof filters;
+  const [activeTab, setActiveTab] = useState<(typeof tabs)[number]>(tabs[0]);
+  const [openFilter, setOpenFilter] = useState<CampaignFilter | null>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const [selectedFilters, setSelectedFilters] = useState<Record<CampaignFilter, string>>({
+    Status: "All statuses", Category: "All categories", "Created by": "Anyone", "Date set live": "Any time",
+  });
+  useEffect(() => {
+    if (!openFilter) return;
+    const closeOutside = (event: MouseEvent) => {
+      if (event.target instanceof Node && !filtersRef.current?.contains(event.target)) setOpenFilter(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpenFilter(null); };
+    document.addEventListener("mousedown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [openFilter]);
+  const campaignColumns = activeTab === "API Campaigns"
+    ? ["Campaign name", "Status", "Category", "API source", "Date set live"]
+    : ["Campaign name", "Status", "Category", "Created by", "Date set live"];
+
+  return <>
+    <div className="whatsapp-campaign-actions"><button type="button" className="whatsapp-campaign-new-button">＋ New Campaign</button></div>
+    <div className="whatsapp-campaign-tabs" role="tablist" aria-label="Campaign type">
+      {tabs.map(tab => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? "selected" : ""} onClick={() => { setActiveTab(tab); setOpenFilter(null); }}>{tab}</button>)}
+    </div>
+    <div className="whatsapp-campaign-filters" aria-label="Campaign filters" ref={filtersRef}>
+      {(Object.keys(filters) as CampaignFilter[]).map(filter => <div className="whatsapp-campaign-filter" key={filter}>
+        <button type="button" aria-haspopup="listbox" aria-expanded={openFilter === filter} onClick={() => setOpenFilter(current => current === filter ? null : filter)}>{selectedFilters[filter]}<span aria-hidden="true">⌄</span></button>
+        {openFilter === filter && <div className="whatsapp-campaign-filter-menu" role="listbox" aria-label={filter}>
+          {filters[filter].map(option => <button type="button" role="option" aria-selected={selectedFilters[filter] === option} className={selectedFilters[filter] === option ? "selected" : ""} key={option} onClick={() => { setSelectedFilters(current => ({ ...current, [filter]: option })); setOpenFilter(null); }}>{option}{selectedFilters[filter] === option && <span aria-hidden="true">✓</span>}</button>)}
+        </div>}
+      </div>)}
+    </div>
+    <WhatsAppTable columns={campaignColumns} />
+  </>;
+}
+
 export function WhatsAppPage({ page }: { page: string }) {
   const [sampleChatOpen, setSampleChatOpen] = useState(true);
   const [sampleProfileOpen, setSampleProfileOpen] = useState(false);
+  const [mobileChatOpen, setMobileChatOpen] = useState(false);
   switch (page) {
     case "Account":
       return <WhatsAppAccountOverview />;
     case "Inbox":
-      return <WhatsAppPageFrame title="Inbox" subtitle="Manage customer conversations and keep your team in sync." hideHeading><div className="whatsapp-inbox-layout whatsapp-inbox-full"><section className="whatsapp-inbox-list"><div className="whatsapp-inbox-list-heading"><strong>Open Chats</strong><span>{sampleChatOpen ? "1" : "0"}</span></div><div className="whatsapp-inbox-toolbar whatsapp-inbox-list-filters">{["All", "Unread", "Replied", "Failed", "Not Seen", "Assigned"].map((label, index) => <button key={label} className={index === 0 ? "selected" : ""}>{label}</button>)}</div><div className="whatsapp-inbox-search">⌕ <span>Search conversations</span></div>{sampleChatOpen ? <button className="whatsapp-sample-chat" type="button" onClick={() => setSampleChatOpen(true)}><span className="whatsapp-sample-avatar">S</span><span className="whatsapp-sample-chat-copy"><strong>Sample Customer <small>PREVIEW</small></strong><span>Hi! I’d like to know more about your service.</span></span><time>10:42</time></button> : <div className="whatsapp-inbox-list-empty"><div>＋</div><strong>No Chats Found</strong><span>Try adjusting your filters to see more conversations.</span></div>}</section><section className="whatsapp-conversation-empty whatsapp-sample-conversation"><header><button type="button" className="whatsapp-sample-contact-trigger" onClick={() => setSampleProfileOpen(true)} aria-label="Open Sample Customer profile"><span className="whatsapp-sample-avatar">S</span><span><strong>Sample Customer</strong><small>Preview conversation · sample data</small></span></button><div className="whatsapp-sample-actions"><WhatsAppSampleWindowIndicator/><button type="button" aria-label="Tag conversation" title="Tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V4h9l8.6 8.6a.6.6 0 0 1 0 .8Z"/><circle cx="8" cy="8" r="1"/></svg><span>Tag</span></button><button type="button" aria-label="Assign conversation" title="Assign"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-1a5.5 5.5 0 0 1 11 0v1M19 8v6m-3-3h6"/></svg><span>Assign</span></button></div></header><div className="whatsapp-sample-banner">Sample preview only · This is not a real customer chat.</div><div className="whatsapp-sample-messages"><span className="whatsapp-sample-time">Today</span><p className="incoming">Hi! I’d like to know more about your service.<time>10:42</time></p><p className="outgoing">Hello! Thanks for reaching out. How can we help you today?<time>10:43</time></p><p className="incoming">Could you share some more details?<time>10:44</time></p></div><div className="whatsapp-sample-reply"><span>Type a message</span><button type="button" disabled>Send</button></div></section></div>{sampleProfileOpen && <WhatsAppSampleContactProfile onClose={() => setSampleProfileOpen(false)} />}</WhatsAppPageFrame>;
+      return <WhatsAppPageFrame title="Inbox" subtitle="Manage customer conversations and keep your team in sync." hideHeading>
+        <div className={`whatsapp-inbox-layout whatsapp-inbox-full ${mobileChatOpen ? "mobile-chat-open" : ""}`}>
+          <section className="whatsapp-inbox-list">
+            <div className="whatsapp-inbox-list-heading"><strong>Open Chats</strong><span>{sampleChatOpen ? "1" : "0"}</span></div>
+            <div className="whatsapp-inbox-toolbar whatsapp-inbox-list-filters">{["All", "Unread", "Replied", "Failed", "Not Seen", "Assigned"].map((label, index) => <button key={label} className={index === 0 ? "selected" : ""}>{label}</button>)}</div>
+            <div className="whatsapp-inbox-search">⌕ <span>Search conversations</span></div>
+            {sampleChatOpen ? <button className="whatsapp-sample-chat" type="button" onClick={() => setMobileChatOpen(true)}><span className="whatsapp-sample-avatar">S</span><span className="whatsapp-sample-chat-copy"><strong>Sample Customer <small>PREVIEW</small></strong><span>Hi! I’d like to know more about your service.</span></span><time>10:42</time></button> : <div className="whatsapp-inbox-list-empty"><div>＋</div><strong>No Chats Found</strong><span>Try adjusting your filters to see more conversations.</span></div>}
+          </section>
+          <section className="whatsapp-conversation-empty whatsapp-sample-conversation">
+            <header>
+              <button type="button" className="whatsapp-mobile-chat-back" onClick={() => setMobileChatOpen(false)} aria-label="Back to chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12" /></svg></button>
+              <button type="button" className="whatsapp-sample-contact-trigger" onClick={() => setSampleProfileOpen(true)} aria-label="Open Sample Customer profile"><span className="whatsapp-sample-avatar">S</span><span><strong>Sample Customer</strong><small>Preview conversation · sample data</small></span></button>
+              <div className="whatsapp-sample-actions"><WhatsAppSampleWindowIndicator/><button type="button" aria-label="Tag conversation" title="Tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V4h9l8.6 8.6a.6.6 0 0 1 0 .8Z"/><circle cx="8" cy="8" r="1"/></svg><span>Tag</span></button><button type="button" aria-label="Assign conversation" title="Assign"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-1a5.5 5.5 0 0 1 11 0v1M19 8v6m-3-3h6"/></svg><span>Assign</span></button></div>
+            </header>
+            <div className="whatsapp-sample-banner">Sample preview only · This is not a real customer chat.</div>
+            <div className="whatsapp-sample-messages"><span className="whatsapp-sample-time">Today</span><p className="incoming">Hi! I’d like to know more about your service.<time>10:42</time></p><p className="outgoing">Hello! Thanks for reaching out. How can we help you today?<time>10:43</time></p><p className="incoming">Could you share some more details?<time>10:44</time></p></div>
+            <div className="whatsapp-sample-reply"><span>Type a message</span><button type="button" disabled>Send</button></div>
+          </section>
+        </div>
+        {sampleProfileOpen && <WhatsAppSampleContactProfile onClose={() => setSampleProfileOpen(false)} />}
+      </WhatsAppPageFrame>;
     case "Chat Analytics":
-      return <WhatsAppPageFrame title="Conversation Analytics" subtitle="Find out if customers are getting timely responses and their issues resolved quickly."><div className="whatsapp-filter-bar"><button>Events⌄</button><button>Tags⌄</button><button>Last 7 days⌄</button><button>Export data ↗</button></div><div className="whatsapp-card-grid">{["Total Conversations", "Responded", "Resolved", "First response wait", "Average response wait", "Resolution time"].map((label) => <div className="whatsapp-metric-card" key={label}><small>{label}</small><strong>0</strong><span>No data yet</span></div>)}</div><div className="whatsapp-panel"><h2>Automation Messages Sent</h2><div className="whatsapp-mini-grid">{["Out of Office Message", "Welcome Message", "Delayed Message", "Workflow Conversations", "Custom Auto Replies"].map((label) => <div key={label}><span>{label}</span><strong>0</strong></div>)}</div></div></WhatsAppPageFrame>;
+      return <WhatsAppPageFrame title="Conversation Analytics" subtitle="Find out if customers are getting timely responses and their issues resolved quickly." hideHeading><WhatsAppAnalyticsFilters /><WhatsAppAnalyticsSummary /><WhatsAppAnalyticsCharts /></WhatsAppPageFrame>;
     case "Chat Assignment":
-      return <WhatsAppPageFrame title="Chat Assignment" subtitle="Control how incoming conversations are routed to your agents." action="New Rule"><div className="whatsapp-info-banner"><strong>When does Chat Assignment apply?</strong> Only for a brand-new customer or when a conversation moves from Closed to Open.</div><div className="whatsapp-panel"><h2>Default Assignment Rule</h2><p>Choose one way to distribute conversations that do not match a custom rule.</p><div className="whatsapp-option-grid"><div><strong>Round Robin</strong><span>Fixed rotation through each agent.</span><b>Best for: predictable turn-taking.</b></div><div><strong>Equal Load Balancing</strong><span>Assigns to the agent with the fewest open chats.</span><b>Best for: uneven availability.</b></div></div><div className="whatsapp-warning">No default rule selected. Unmatched conversations will remain unassigned.</div></div><div className="whatsapp-toggle-row"><div><strong>Assign only to Online agents</strong><span>Skip agents who are Away or Offline.</span></div><span className="whatsapp-toggle" /></div></WhatsAppPageFrame>;
+      return <WhatsAppPageFrame title="Chat Assignment" subtitle="Control how incoming conversations are routed to your agents.">
+        <WhatsAppAssignmentSettings />
+      </WhatsAppPageFrame>;
     case "Campaigns":
-      return <WhatsAppPageFrame title="Campaigns" subtitle="Create and manage WhatsApp broadcasts and trigger-based messages." action="New Campaign"><div className="whatsapp-tabs"><button className="selected">One Time Campaigns</button><button>Ongoing Campaigns</button><button>API Campaigns</button></div><div className="whatsapp-filter-bar"><button>Status⌄</button><button>Category⌄</button><button>Created by⌄</button><button>Date set live⌄</button></div><WhatsAppTable columns={["Campaign name", "Status", "Category", "Created by", "Date set live"]} /></WhatsAppPageFrame>;
+      return <WhatsAppPageFrame title="Campaigns" subtitle="Create and manage WhatsApp broadcasts and trigger-based messages." hideHeading><WhatsAppCampaignsView /></WhatsAppPageFrame>;
     case "Segments":
       return <WhatsAppPageFrame title="Segments" subtitle="Create and update audience segments." action="Create New Segment"><WhatsAppEmptyState title="No segments yet" text="Create segments to organize and filter your contacts more efficiently." action="Create New Segment" /></WhatsAppPageFrame>;
     case "Campaign Reports":

@@ -149,3 +149,20 @@
 @media(max-width:1050px){.wa-account-capacity-halves{gap:10px}.wa-account-capacity-current,.wa-account-billing{padding:11px}}
 @media(max-width:740px){.wa-account-capacity{height:700px}.wa-account-capacity-halves{gap:10px}.wa-account-billing-lists{gap:8px}}
 @media(max-width:600px){.wa-profile-backdrop{padding:8px}.wa-profile-dialog{max-height:calc(100dvh - 16px);border-radius:12px}.wa-profile-dialog-head{padding:17px 17px 13px}.wa-profile-form{grid-template-columns:1fr;gap:17px;padding:17px}.wa-profile-form .wide{grid-column:auto}.wa-profile-actions{padding:12px 17px}}
+
+/* Use the WhatsApp green accent across Business Account interactions. */
+.wa-account-icon.purple{background:#eaf6ee;color:#28764f}
+.wa-account-avatar,.wa-account-profile-avatar{background:#e8f5ec;color:#24764e}
+.wa-account-link,.wa-profile-website-row>button,.wa-profile-add{color:#28764f}
+.wa-account-next{background:#f1f8f3}
+.wa-account-journey button.selected,.wa-account-methods button.selected{border-color:#b6dfc9;background:#eaf6ee;color:#28764f}
+.wa-account-form input:focus,.wa-account-form textarea:focus,.wa-account-evidence input:focus,.wa-account-verification-field input:focus{border-color:#65b989}
+.wa-account-edit{color:#28764f}
+.wa-account-edit:hover,.wa-profile-website-row>button:hover,.wa-profile-add:hover{background:#eaf6ee}
+.wa-account-profile-avatar.large{background:#e8f5ec;color:#24764e}
+.wa-profile-field input:focus,.wa-profile-field textarea:focus,.wa-profile-field select:focus{border-color:#65b989;box-shadow:0 0 0 3px #65b98924}
+.wa-whatsapp-preview-avatar{color:#24764e}
+.wa-account-billing{border-color:#e2ece4}
+.wa-account-billing-head>span{background:#eaf6ee;color:#28764f}
+.wa-account-wallet-track,.wa-account-billing-row i{background:#edf4ef}
+.wa-account-wallet-track i,.wa-account-billing-row i:after{background:#62b987}
