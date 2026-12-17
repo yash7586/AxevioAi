@@ -271,7 +271,6 @@ function WhatsAppAnalyticsCharts() {
   const assignmentEvents = ["Assigned to agents", "Unassigned"];
   return <div className="whatsapp-analytics-chart-grid">
     <WhatsAppAnalyticsGraph eyebrow="MESSAGE ACTIVITY" title="Message activity over time" labels={messageEvents} defaultType="Line" />
-    <WhatsAppAnalyticsGraph eyebrow="MESSAGE EVENTS" title="Messages by event" labels={messageEvents} />
     <WhatsAppAnalyticsGraph eyebrow="TEAM WORKLOAD" title="Chat assignment" labels={assignmentEvents} defaultType="Donut" />
     <WhatsAppAnalyticsGraph eyebrow="AUTOMATION" title="Automation messages sent" labels={automationAnalyticsMetrics} />
   </div>;
