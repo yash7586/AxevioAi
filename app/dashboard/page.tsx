@@ -320,7 +320,21 @@ export function WhatsAppPage({ page }: { page: string }) {
     case "Chat Analytics":
       return <WhatsAppPageFrame title="Conversation Analytics" subtitle="Find out if customers are getting timely responses and their issues resolved quickly." hideHeading><WhatsAppAnalyticsFilters /><WhatsAppAnalyticsSummary /><WhatsAppAnalyticsCharts /></WhatsAppPageFrame>;
     case "Chat Assignment":
-      return <WhatsAppPageFrame title="Chat Assignment" subtitle="Control how incoming conversations are routed to your agents." action="New Rule"><div className="whatsapp-info-banner"><strong>When does Chat Assignment apply?</strong> Only for a brand-new customer or when a conversation moves from Closed to Open.</div><div className="whatsapp-panel"><h2>Default Assignment Rule</h2><p>Choose one way to distribute conversations that do not match a custom rule.</p><div className="whatsapp-option-grid"><div><strong>Round Robin</strong><span>Fixed rotation through each agent.</span><b>Best for: predictable turn-taking.</b></div><div><strong>Equal Load Balancing</strong><span>Assigns to the agent with the fewest open chats.</span><b>Best for: uneven availability.</b></div></div><div className="whatsapp-warning">No default rule selected. Unmatched conversations will remain unassigned.</div></div><div className="whatsapp-toggle-row"><div><strong>Assign only to Online agents</strong><span>Skip agents who are Away or Offline.</span></div><span className="whatsapp-toggle" /></div></WhatsAppPageFrame>;
+      return <WhatsAppPageFrame title="Chat Assignment" subtitle="Control how incoming conversations are routed to your agents.">
+        <div className="whatsapp-assignment-settings">
+          <div className="whatsapp-info-banner"><strong>When does Chat Assignment apply?</strong><span>Only for a brand-new customer or when a conversation moves from Closed to Open.</span></div>
+          <div className="whatsapp-panel whatsapp-assignment-panel">
+            <h2>Default Assignment Rule</h2>
+            <p>Choose one way to distribute conversations that do not match a custom rule.</p>
+            <div className="whatsapp-option-grid">
+              <div><strong>Round Robin</strong><span>Fixed rotation through each agent.</span><b>Best for: predictable turn-taking.</b></div>
+              <div><strong>Equal Load Balancing</strong><span>Assigns to the agent with the fewest open chats.</span><b>Best for: uneven availability.</b></div>
+            </div>
+            <div className="whatsapp-warning">No default rule selected. Unmatched conversations will remain unassigned.</div>
+            <div className="whatsapp-toggle-row"><div><strong>Assign only to Online agents</strong><span>Skip agents who are Away or Offline.</span></div><span className="whatsapp-toggle" aria-hidden="true" /></div>
+          </div>
+        </div>
+      </WhatsAppPageFrame>;
     case "Campaigns":
       return <WhatsAppPageFrame title="Campaigns" subtitle="Create and manage WhatsApp broadcasts and trigger-based messages." action="New Campaign"><div className="whatsapp-tabs"><button className="selected">One Time Campaigns</button><button>Ongoing Campaigns</button><button>API Campaigns</button></div><div className="whatsapp-filter-bar"><button>Status⌄</button><button>Category⌄</button><button>Created by⌄</button><button>Date set live⌄</button></div><WhatsAppTable columns={["Campaign name", "Status", "Category", "Created by", "Date set live"]} /></WhatsAppPageFrame>;
     case "Segments":
