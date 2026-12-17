@@ -227,6 +227,35 @@ function WhatsAppAnalyticsFilters() {
   </div>;
 }
 
+function WhatsAppAnalyticsCharts() {
+  return <div className="whatsapp-analytics-chart-grid">
+    <section className="whatsapp-analytics-chart-card">
+      <header><div><small>CONVERSATIONS</small><h2>Conversation trend</h2></div><span>Line chart</span></header>
+      <div className="whatsapp-line-chart" role="img" aria-label="Conversation trend chart; no analytics data yet">
+        <svg viewBox="0 0 560 220" preserveAspectRatio="none" aria-hidden="true"><path d="M44 20H550M44 60H550M44 100H550M44 140H550M44 180H550M44 20V180M128 20V180M212 20V180M296 20V180M380 20V180M464 20V180M550 20V180" /></svg>
+        <div><strong>No data yet</strong><span>Conversation volume will appear when analytics data is connected.</span></div>
+      </div>
+    </section>
+    <section className="whatsapp-analytics-chart-card">
+      <header><div><small>OUTCOMES</small><h2>Response status</h2></div><span>Donut chart</span></header>
+      <div className="whatsapp-donut-layout">
+        <div className="whatsapp-donut-chart" role="img" aria-label="Response status donut chart; no analytics data yet"><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="57" /></svg><span>—</span></div>
+        <div className="whatsapp-chart-legend"><div><i className="responded"/><span>Responded</span><b>—</b></div><div><i className="resolved"/><span>Resolved</span><b>—</b></div><small>No data yet</small></div>
+      </div>
+    </section>
+    <section className="whatsapp-analytics-chart-card">
+      <header><div><small>RESPONSE SPEED</small><h2>Wait and resolution times</h2></div><span>Bar chart</span></header>
+      <div className="whatsapp-response-bars" role="img" aria-label="Response time bar chart; no analytics data yet">{["First response wait", "Average response wait", "Resolution time"].map(label => <div key={label}><span>{label}</span><i><b /></i><strong>—</strong></div>)}</div>
+      <p className="whatsapp-chart-no-data">No data yet · response times will appear after conversations are recorded.</p>
+    </section>
+    <section className="whatsapp-analytics-chart-card">
+      <header><div><small>AUTOMATION</small><h2>Automation messages sent</h2></div><span>Horizontal bars</span></header>
+      <div className="whatsapp-automation-bars" role="img" aria-label="Automation message bar chart; no analytics data yet">{automationAnalyticsMetrics.map(label => <div key={label}><span>{label}</span><i><b /></i><strong>—</strong></div>)}</div>
+      <p className="whatsapp-chart-no-data">No data yet · automation counts are unavailable until analytics is connected.</p>
+    </section>
+  </div>;
+}
+
 function WhatsAppOnboardingSteps() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
@@ -269,7 +298,7 @@ export function WhatsAppPage({ page }: { page: string }) {
     case "Inbox":
       return <WhatsAppPageFrame title="Inbox" subtitle="Manage customer conversations and keep your team in sync." hideHeading><div className="whatsapp-inbox-layout whatsapp-inbox-full"><section className="whatsapp-inbox-list"><div className="whatsapp-inbox-list-heading"><strong>Open Chats</strong><span>{sampleChatOpen ? "1" : "0"}</span></div><div className="whatsapp-inbox-toolbar whatsapp-inbox-list-filters">{["All", "Unread", "Replied", "Failed", "Not Seen", "Assigned"].map((label, index) => <button key={label} className={index === 0 ? "selected" : ""}>{label}</button>)}</div><div className="whatsapp-inbox-search">⌕ <span>Search conversations</span></div>{sampleChatOpen ? <button className="whatsapp-sample-chat" type="button" onClick={() => setSampleChatOpen(true)}><span className="whatsapp-sample-avatar">S</span><span className="whatsapp-sample-chat-copy"><strong>Sample Customer <small>PREVIEW</small></strong><span>Hi! I’d like to know more about your service.</span></span><time>10:42</time></button> : <div className="whatsapp-inbox-list-empty"><div>＋</div><strong>No Chats Found</strong><span>Try adjusting your filters to see more conversations.</span></div>}</section><section className="whatsapp-conversation-empty whatsapp-sample-conversation"><header><button type="button" className="whatsapp-sample-contact-trigger" onClick={() => setSampleProfileOpen(true)} aria-label="Open Sample Customer profile"><span className="whatsapp-sample-avatar">S</span><span><strong>Sample Customer</strong><small>Preview conversation · sample data</small></span></button><div className="whatsapp-sample-actions"><WhatsAppSampleWindowIndicator/><button type="button" aria-label="Tag conversation" title="Tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V4h9l8.6 8.6a.6.6 0 0 1 0 .8Z"/><circle cx="8" cy="8" r="1"/></svg><span>Tag</span></button><button type="button" aria-label="Assign conversation" title="Assign"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-1a5.5 5.5 0 0 1 11 0v1M19 8v6m-3-3h6"/></svg><span>Assign</span></button></div></header><div className="whatsapp-sample-banner">Sample preview only · This is not a real customer chat.</div><div className="whatsapp-sample-messages"><span className="whatsapp-sample-time">Today</span><p className="incoming">Hi! I’d like to know more about your service.<time>10:42</time></p><p className="outgoing">Hello! Thanks for reaching out. How can we help you today?<time>10:43</time></p><p className="incoming">Could you share some more details?<time>10:44</time></p></div><div className="whatsapp-sample-reply"><span>Type a message</span><button type="button" disabled>Send</button></div></section></div>{sampleProfileOpen && <WhatsAppSampleContactProfile onClose={() => setSampleProfileOpen(false)} />}</WhatsAppPageFrame>;
     case "Chat Analytics":
-      return <WhatsAppPageFrame title="Conversation Analytics" subtitle="Find out if customers are getting timely responses and their issues resolved quickly." hideHeading><WhatsAppAnalyticsFilters /><div className="whatsapp-card-grid">{conversationAnalyticsMetrics.map((label) => <div className="whatsapp-metric-card" key={label}><small>{label}</small><strong>0</strong><span>No data yet</span></div>)}</div><div className="whatsapp-panel"><h2>Automation Messages Sent</h2><div className="whatsapp-mini-grid">{automationAnalyticsMetrics.map((label) => <div key={label}><span>{label}</span><strong>0</strong></div>)}</div></div></WhatsAppPageFrame>;
+      return <WhatsAppPageFrame title="Conversation Analytics" subtitle="Find out if customers are getting timely responses and their issues resolved quickly." hideHeading><WhatsAppAnalyticsFilters /><WhatsAppAnalyticsCharts /></WhatsAppPageFrame>;
     case "Chat Assignment":
       return <WhatsAppPageFrame title="Chat Assignment" subtitle="Control how incoming conversations are routed to your agents." action="New Rule"><div className="whatsapp-info-banner"><strong>When does Chat Assignment apply?</strong> Only for a brand-new customer or when a conversation moves from Closed to Open.</div><div className="whatsapp-panel"><h2>Default Assignment Rule</h2><p>Choose one way to distribute conversations that do not match a custom rule.</p><div className="whatsapp-option-grid"><div><strong>Round Robin</strong><span>Fixed rotation through each agent.</span><b>Best for: predictable turn-taking.</b></div><div><strong>Equal Load Balancing</strong><span>Assigns to the agent with the fewest open chats.</span><b>Best for: uneven availability.</b></div></div><div className="whatsapp-warning">No default rule selected. Unmatched conversations will remain unassigned.</div></div><div className="whatsapp-toggle-row"><div><strong>Assign only to Online agents</strong><span>Skip agents who are Away or Offline.</span></div><span className="whatsapp-toggle" /></div></WhatsAppPageFrame>;
     case "Campaigns":
