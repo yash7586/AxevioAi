@@ -170,6 +170,8 @@ function WhatsAppSampleContactProfile({ onClose }: { onClose: () => void }) {
 
 const messageAnalyticsMetrics = ["Messages Sent", "Messages Seen", "Button Clicks", "Replies", "Failed Messages", "Chats Assigned to Agents", "Unassigned Chats"];
 const automationAnalyticsMetrics = ["Out of Office Message", "Welcome Message", "Delayed Message", "Workflow Conversations", "Custom Auto Replies"];
+const analyticsSummaryMetrics = [...messageAnalyticsMetrics, ...automationAnalyticsMetrics];
+const analyticsUnavailable = "—";
 
 function WhatsAppAnalyticsFilters() {
   const [filters, setFilters] = useState({ Events: "All events", Tags: "All tags", Period: "Last 7 days" });
@@ -201,9 +203,9 @@ function WhatsAppAnalyticsFilters() {
       ["Conversation Analytics export"],
       ["Event filter", filters.Events], ["Tag filter", filters.Tags], ["Date range", filters.Period],
       ["Metric", "Value"],
-      ...messageAnalyticsMetrics.map(label => [label, 0]),
-      ...automationAnalyticsMetrics.map(label => [label, 0]),
-      ["Note", "Analytics source is not connected; values match the zero-data UI."],
+      ...messageAnalyticsMetrics.map(label => [label, "Unavailable"]),
+      ...automationAnalyticsMetrics.map(label => [label, "Unavailable"]),
+      ["Note", "Analytics source is not connected; values are unavailable."],
     ];
     const csv = `\uFEFF${rows.map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\r\n")}`;
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -214,7 +216,7 @@ function WhatsAppAnalyticsFilters() {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setExportNotice("Analytics CSV downloaded. It reflects the current zero-data preview.");
+    setExportNotice("Analytics CSV downloaded. Metrics are marked unavailable until analytics is connected.");
   };
 
   return <div className="whatsapp-filter-bar whatsapp-analytics-filters" ref={filtersRef}>
@@ -225,6 +227,13 @@ function WhatsAppAnalyticsFilters() {
     <button type="button" className="whatsapp-analytics-export" onClick={exportCsv}>Export data <span aria-hidden="true">↗</span></button>
     {exportNotice && <span className="whatsapp-analytics-export-notice" role="status">{exportNotice}</span>}
   </div>;
+}
+
+function WhatsAppAnalyticsSummary() {
+  return <section className="whatsapp-analytics-summary" aria-label="Message analytics summary">
+    <header><div><small>MESSAGE OVERVIEW</small><p>Key totals match the charts below.</p></div><span>Awaiting analytics data</span></header>
+    <div className="whatsapp-analytics-summary-grid">{analyticsSummaryMetrics.map(label => <article key={label}><span>{label}</span><strong>{analyticsUnavailable}</strong></article>)}</div>
+  </section>;
 }
 
 type AnalyticsChartType = "Line" | "Bar" | "Donut";
@@ -264,7 +273,6 @@ function WhatsAppAnalyticsCharts() {
     <WhatsAppAnalyticsGraph eyebrow="MESSAGE ACTIVITY" title="Message activity over time" labels={messageEvents} defaultType="Line" />
     <WhatsAppAnalyticsGraph eyebrow="MESSAGE EVENTS" title="Messages by event" labels={messageEvents} />
     <WhatsAppAnalyticsGraph eyebrow="TEAM WORKLOAD" title="Chat assignment" labels={assignmentEvents} defaultType="Donut" />
-    <WhatsAppAnalyticsGraph eyebrow="AGENT WORKLOAD" title="Chat assignment over time" labels={assignmentEvents} defaultType="Line" />
     <WhatsAppAnalyticsGraph eyebrow="AUTOMATION" title="Automation messages sent" labels={automationAnalyticsMetrics} />
   </div>;
 }
@@ -311,7 +319,7 @@ export function WhatsAppPage({ page }: { page: string }) {
     case "Inbox":
       return <WhatsAppPageFrame title="Inbox" subtitle="Manage customer conversations and keep your team in sync." hideHeading><div className="whatsapp-inbox-layout whatsapp-inbox-full"><section className="whatsapp-inbox-list"><div className="whatsapp-inbox-list-heading"><strong>Open Chats</strong><span>{sampleChatOpen ? "1" : "0"}</span></div><div className="whatsapp-inbox-toolbar whatsapp-inbox-list-filters">{["All", "Unread", "Replied", "Failed", "Not Seen", "Assigned"].map((label, index) => <button key={label} className={index === 0 ? "selected" : ""}>{label}</button>)}</div><div className="whatsapp-inbox-search">⌕ <span>Search conversations</span></div>{sampleChatOpen ? <button className="whatsapp-sample-chat" type="button" onClick={() => setSampleChatOpen(true)}><span className="whatsapp-sample-avatar">S</span><span className="whatsapp-sample-chat-copy"><strong>Sample Customer <small>PREVIEW</small></strong><span>Hi! I’d like to know more about your service.</span></span><time>10:42</time></button> : <div className="whatsapp-inbox-list-empty"><div>＋</div><strong>No Chats Found</strong><span>Try adjusting your filters to see more conversations.</span></div>}</section><section className="whatsapp-conversation-empty whatsapp-sample-conversation"><header><button type="button" className="whatsapp-sample-contact-trigger" onClick={() => setSampleProfileOpen(true)} aria-label="Open Sample Customer profile"><span className="whatsapp-sample-avatar">S</span><span><strong>Sample Customer</strong><small>Preview conversation · sample data</small></span></button><div className="whatsapp-sample-actions"><WhatsAppSampleWindowIndicator/><button type="button" aria-label="Tag conversation" title="Tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V4h9l8.6 8.6a.6.6 0 0 1 0 .8Z"/><circle cx="8" cy="8" r="1"/></svg><span>Tag</span></button><button type="button" aria-label="Assign conversation" title="Assign"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-1a5.5 5.5 0 0 1 11 0v1M19 8v6m-3-3h6"/></svg><span>Assign</span></button></div></header><div className="whatsapp-sample-banner">Sample preview only · This is not a real customer chat.</div><div className="whatsapp-sample-messages"><span className="whatsapp-sample-time">Today</span><p className="incoming">Hi! I’d like to know more about your service.<time>10:42</time></p><p className="outgoing">Hello! Thanks for reaching out. How can we help you today?<time>10:43</time></p><p className="incoming">Could you share some more details?<time>10:44</time></p></div><div className="whatsapp-sample-reply"><span>Type a message</span><button type="button" disabled>Send</button></div></section></div>{sampleProfileOpen && <WhatsAppSampleContactProfile onClose={() => setSampleProfileOpen(false)} />}</WhatsAppPageFrame>;
     case "Chat Analytics":
-      return <WhatsAppPageFrame title="Conversation Analytics" subtitle="Find out if customers are getting timely responses and their issues resolved quickly." hideHeading><WhatsAppAnalyticsFilters /><WhatsAppAnalyticsCharts /></WhatsAppPageFrame>;
+      return <WhatsAppPageFrame title="Conversation Analytics" subtitle="Find out if customers are getting timely responses and their issues resolved quickly." hideHeading><WhatsAppAnalyticsFilters /><WhatsAppAnalyticsSummary /><WhatsAppAnalyticsCharts /></WhatsAppPageFrame>;
     case "Chat Assignment":
       return <WhatsAppPageFrame title="Chat Assignment" subtitle="Control how incoming conversations are routed to your agents." action="New Rule"><div className="whatsapp-info-banner"><strong>When does Chat Assignment apply?</strong> Only for a brand-new customer or when a conversation moves from Closed to Open.</div><div className="whatsapp-panel"><h2>Default Assignment Rule</h2><p>Choose one way to distribute conversations that do not match a custom rule.</p><div className="whatsapp-option-grid"><div><strong>Round Robin</strong><span>Fixed rotation through each agent.</span><b>Best for: predictable turn-taking.</b></div><div><strong>Equal Load Balancing</strong><span>Assigns to the agent with the fewest open chats.</span><b>Best for: uneven availability.</b></div></div><div className="whatsapp-warning">No default rule selected. Unmatched conversations will remain unassigned.</div></div><div className="whatsapp-toggle-row"><div><strong>Assign only to Online agents</strong><span>Skip agents who are Away or Offline.</span></div><span className="whatsapp-toggle" /></div></WhatsAppPageFrame>;
     case "Campaigns":
