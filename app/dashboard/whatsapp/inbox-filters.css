@@ -76,6 +76,9 @@
 .whatsapp-contact-content>header button{padding:7px 10px;border:0;border-radius:8px;background:transparent;color:#6c5bb1;font:inherit;font-size:12px;cursor:pointer}
 .whatsapp-contact-content>header button:hover{background:#f3f0fb}
 .whatsapp-contact-info{overflow:auto;padding:22px;background:#fff}
+.whatsapp-contact-identity{display:grid;justify-items:center;gap:7px;margin:0 auto 18px;text-align:center}
+.whatsapp-contact-avatar{display:grid;width:64px;height:64px;place-items:center;margin-bottom:2px;border-radius:50%;background:#eeeafa;color:#6857a4;font-size:23px;font-weight:700}
+.whatsapp-contact-identity strong{color:#303139;font-size:15px;font-weight:650}
 .whatsapp-contact-status-card{width:min(560px,100%);margin:0 auto;padding:12px 18px;border-radius:10px;background:#edf6f3;color:#36434a}
 .whatsapp-contact-status-card>div{display:grid;min-height:28px;grid-template-columns:minmax(140px,1fr) minmax(0,1.1fr);align-items:center;gap:16px;border-bottom:1px solid #dce9e5;font-size:12px}
 .whatsapp-contact-status-card>div:last-child{border-bottom:0}
