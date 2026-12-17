@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import WhatsAppAccountOverview from "./whatsapp/account-overview";
+import "./whatsapp/inbox-filters.css";
 
 export const navGroups = [
   { label: "Overview", items: [["dashboard", "Dashboard"], ["today", "Today"]] },
@@ -77,14 +79,136 @@ function WhatsAppEmptyState({ title, text, action }: { title: string; text: stri
   return <div className="whatsapp-empty"><div className="whatsapp-empty-mark">＋</div><h2>{title}</h2><p>{text}</p>{action && <button className="whatsapp-primary-action">{action}</button>}</div>;
 }
 
+function WhatsAppSampleWindowIndicator() {
+  const [open, setOpen] = useState(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (event.target instanceof Node && !popoverRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  return <div className="whatsapp-sample-window-wrap" ref={popoverRef}>
+    <button type="button" className="whatsapp-sample-window" aria-label="Sample preview: 24 hour window open, 15 hours 55 minutes remaining" aria-expanded={open} aria-controls="whatsapp-sample-window-details" onClick={() => setOpen(value => !value)}>
+      <svg className="whatsapp-sample-window-ring" viewBox="0 0 32 32" aria-hidden="true"><circle className="track" cx="16" cy="16" r="12"/><circle className="progress" cx="16" cy="16" r="12"/></svg>
+      <span className="whatsapp-sample-window-time">15:55:03</span><span className="whatsapp-sample-window-left">LEFT</span>
+    </button>
+    {open && <div className="whatsapp-window-popover" id="whatsapp-sample-window-details" role="dialog" aria-label="Customer service window details">
+      <strong>Customer service window</strong>
+      <div className="whatsapp-window-status"><span />Open</div>
+      <div className="whatsapp-window-remaining"><span>Time remaining</span><b>15:55:03</b></div>
+      <p>24-hour window from the customer’s latest message.</p>
+      <small>Sample preview · illustrative timing</small>
+    </div>}
+  </div>;
+}
+
+function WhatsAppSampleContactProfile({ onClose }: { onClose: () => void }) {
+  const [activeTab, setActiveTab] = useState("Info");
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [onClose]);
+
+  const tabs = [
+    ["Info", "info"], ["Media & docs", "media"], ["Cart", "cart"],
+    ["Orders", "orders"], ["Tracking", "tracking"], ["Insights", "insights"],
+    ["Payments", "payments"], ["Leads", "leads"], ["Campaigns", "campaigns"],
+    ["Attributes", "attributes"], ["Tags", "tags"], ["Notes", "notes"],
+    ["Lead Stage", "lead-stage"], ["Ecomm+ Orders", "ecomm-orders"], ["Customer Journey", "journey"],
+  ];
+  const emptyCopy: Record<string, string> = {
+    "Media & docs": "No media or documents in this sample conversation.",
+    Cart: "No cart details in this sample preview.",
+    Orders: "No order details in this sample preview.",
+    Tracking: "No tracking details in this sample preview.",
+    Insights: "Conversation insights will appear when real chat data is connected.",
+    Payments: "Payment records linked to this customer will appear here.",
+    Leads: "Leads linked to this contact will appear here.",
+    Campaigns: "Campaign interactions for this customer will appear here.",
+    Attributes: "Custom contact attributes will appear here when configured.",
+    Tags: "Tags added to this contact will appear here.",
+    Notes: "Team notes saved for this contact will appear here.",
+    "Lead Stage": "The current CRM lead stage will appear here when linked.",
+    "Ecomm+ Orders": "Ecommerce orders connected to this customer will appear here.",
+    "Customer Journey": "Customer activity and journey events will appear here.",
+  };
+
+  return <div className="whatsapp-contact-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="whatsapp-contact-dialog" role="dialog" aria-modal="true" aria-label="Sample customer profile">
+      <aside className="whatsapp-contact-sidebar"><h2>Contact</h2><nav aria-label="Contact details sections">{tabs.map(([label, icon]) => <button type="button" key={label} className={activeTab === label ? "active" : ""} onClick={() => setActiveTab(label)}><svg viewBox="0 0 24 24" aria-hidden="true">{icon === "info" ? <><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="9" r="2.5"/><path d="M7.5 18c.5-2.4 2-3.7 4.5-3.7s4 1.3 4.5 3.7M12 1v3"/></> : icon === "media" ? <><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><circle cx="9" cy="9" r="1.5"/><path d="m5 18 5-5 3 3 2-2 4 4"/></> : icon === "cart" || icon === "ecomm-orders" ? <><path d="M3 4h2l2.2 11h10.9l2-8H6"/><circle cx="9" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/></> : icon === "orders" ? <><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></> : icon === "tracking" ? <><path d="M3 7h12v11H3zM15 11h4l3 3v4h-7"/><circle cx="7" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/></> : icon === "payments" ? <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h4"/></> : icon === "leads" ? <><circle cx="9" cy="8" r="3"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0M18 8v6m-3-3h6"/></> : icon === "campaigns" ? <><path d="M4 14V9a2 2 0 0 1 2-2h3l9-4v17l-9-4H6a2 2 0 0 1-2-2ZM9 16l2 5h4l-2.5-4"/><path d="M21 8v7"/></> : icon === "attributes" ? <><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></> : icon === "tags" ? <><path d="m20 13-7 7a2 2 0 0 1-3 0l-7-7V4h9l8 8a1 1 0 0 1 0 1Z"/><circle cx="8" cy="8" r="1"/></> : icon === "notes" ? <><path d="M5 3h14v18l-4-3H5zM8 8h8M8 12h8"/></> : icon === "lead-stage" ? <><path d="M5 21V4M5 5h13l-2 4 2 4H5"/></> : icon === "journey" ? <><circle cx="6" cy="6" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><path d="M8 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3M8 18h3a3 3 0 0 0 3-3"/></> : <><path d="M4 19V5M4 19h17"/><path d="m8 15 3-4 3 2 5-7"/></>}</svg><span>{label}</span><svg className="whatsapp-contact-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>)}</nav></aside>
+      <div className="whatsapp-contact-content"><header><strong>{activeTab}</strong><button type="button" onClick={onClose}>Close</button></header>
+        {activeTab === "Info" ? <div className="whatsapp-contact-info"><div className="whatsapp-contact-identity"><span className="whatsapp-contact-avatar">S</span><strong>Sample Customer</strong></div><div className="whatsapp-contact-status-card" aria-label="Sample contact details">
+          <div><span>Status</span><strong>Intervened</strong></div>
+          <div><span>Intervened By</span><strong>Rishabh Khanna</strong></div>
+          <div><span>Last Active</span><strong>17/10/2026, 12:16 pm</strong></div>
+          <div><span>Template Messages</span><strong>0</strong></div>
+          <div><span>Session Messages</span><strong>8</strong></div>
+          <div><span>Unresolved Queries</span><strong>0</strong></div>
+          <div><span>Source</span><strong>ORGANIC</strong></div>
+          <div><span>First Message</span><strong>.....</strong></div>
+          <div><span>WA Conversation</span><strong>Inactive</strong></div>
+          <div><span>MAU Status</span><strong>Active</strong></div>
+          <div><span>Incoming</span><strong>Allowed</strong></div>
+          <div className="whatsapp-contact-opted-in"><span>Opted In</span><span className="whatsapp-opt-in-switch" role="img" aria-label="Opted in"><i /></span></div>
+        </div></div> : <div className="whatsapp-contact-empty"><span className="whatsapp-contact-empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span><strong>{activeTab === "Media & docs" ? "No shared media" : activeTab === "Payments" ? "No payments yet" : activeTab === "Leads" ? "No linked leads" : activeTab === "Campaigns" ? "No campaign activity" : activeTab === "Attributes" ? "No attributes added" : activeTab === "Tags" ? "No tags added" : activeTab === "Notes" ? "No notes yet" : activeTab === "Lead Stage" ? "No lead stage linked" : activeTab === "Ecomm+ Orders" ? "No ecommerce orders" : activeTab === "Customer Journey" ? "No journey activity" : `No ${activeTab.toLowerCase()} data`}</strong><p>{emptyCopy[activeTab]}</p><small>Sample preview · no customer data connected</small></div>}
+        <footer><button type="button" onClick={onClose}>Done</button></footer>
+      </div>
+    </section>
+  </div>;
+}
+
+function WhatsAppOnboardingSteps() {
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState(0);
+  const [gst, setGst] = useState("");
+  const [document, setDocument] = useState<File | null>(null);
+  const [method, setMethod] = useState<"GST" | "MSME">("GST");
+  const stages = ["GST Details", "Communication", "Verify OTP", "Done"];
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
+
+  return <><button type="button" className="whatsapp-kyc-launch" onClick={() => { setStep(0); setOpen(true); }}>Fill in your KYC details <span>↗</span></button>
+    {open && <div className="whatsapp-kyc-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
+      <section className="whatsapp-kyc-dialog whatsapp-kyc-wizard" role="dialog" aria-modal="true" aria-labelledby="whatsapp-kyc-title">
+        <header><div><h2 id="whatsapp-kyc-title">{step === 0 ? "Fill in your KYC details" : step === 1 ? "Contact Selection" : step === 2 ? "Verify OTP" : "Verification status"}</h2><p>{step === 0 ? "Start KYC with GST or verify via MSME or other documents." : "Complete each step using your verified business information."}</p></div><button type="button" aria-label="Close KYC" onClick={() => setOpen(false)}>×</button></header>
+        <div className="whatsapp-kyc-stages" aria-label="KYC steps">{stages.map((label, index) => <div className={index === step ? "active" : ""} key={label}><span>{index + 1}</span><small>{label}</small></div>)}</div>
+        {step === 0 && <div className="whatsapp-kyc-screen"><div className="whatsapp-kyc-form-row"><label htmlFor="whatsapp-gst-number">Enter your {method === "GST" ? "GST Number" : "MSME Number"} <em>*</em></label><input id="whatsapp-gst-number" value={gst} onChange={event => setGst(event.target.value.toUpperCase())} placeholder={method === "GST" ? "GST NUMBER" : "MSME NUMBER"} maxLength={method === "GST" ? 15 : 30} /></div><label className="whatsapp-kyc-document">Upload {method} document <em>*</em><input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={event => setDocument(event.target.files?.[0] ?? null)} /><span className="whatsapp-kyc-dropzone"><span>☁</span><strong>{document?.name ?? "Click to Upload or drag and drop"}</strong></span></label><div className="whatsapp-kyc-alternative">Don’t have GST? Try alternative verification methods instead.<button type="button" onClick={() => { setMethod(method === "GST" ? "MSME" : "GST"); setGst(""); setDocument(null); }}>{method === "GST" ? "MSME" : "GST"}</button></div><p className="whatsapp-kyc-unavailable">AXEVIO cannot verify these details yet because a live KYC provider is not connected.</p></div>}
+        {step === 1 && <div className="whatsapp-kyc-screen"><p>Please select a contact linked to your verified {method} profile for OTP verification.</p><div className="whatsapp-kyc-unavailable">No verified contact data is available. Contact selection and OTP sending require a connected verification provider.</div><button type="button" className="whatsapp-kyc-inline-back" onClick={() => setStep(0)}>← Go Back</button></div>}
+        {step === 2 && <div className="whatsapp-kyc-screen"><p>Enter the OTP sent to your verified contact.</p><div className="whatsapp-kyc-unavailable">OTP verification is unavailable until a provider sends a real OTP.</div></div>}
+        {step === 3 && <div className="whatsapp-kyc-screen"><p>Verification status will appear here after the provider confirms the result.</p><div className="whatsapp-kyc-unavailable">No verification result is available.</div></div>}
+        <footer className="whatsapp-kyc-wizard-actions"><button type="button" onClick={() => step === 0 ? setOpen(false) : setStep(step - 1)}>{step === 0 ? "Cancel" : "Back"}</button><button type="button" disabled={step === 0 && (!gst || !document)} onClick={() => step === 3 ? setOpen(false) : setStep(step + 1)}>{step === 0 ? "Next" : step === 1 ? "Preview OTP" : step === 2 ? "View status" : "Close"}</button></footer>
+      </section>
+    </div>}
+  </>;
+}
+
 function WhatsAppTable({ columns, rows = [] }: { columns: string[]; rows?: string[][] }) {
   return <div className="whatsapp-table"><div className="whatsapp-table-row whatsapp-table-head">{columns.map((column) => <span key={column}>{column}</span>)}</div>{rows.length ? rows.map((row, index) => <div className="whatsapp-table-row" key={index}>{row.map((cell, cellIndex) => <span key={cellIndex}>{cell}</span>)}</div>) : <WhatsAppEmptyState title="No results found" text="Data will appear here once your WhatsApp activity begins." />}</div>;
 }
 
 export function WhatsAppPage({ page }: { page: string }) {
+  const [sampleChatOpen, setSampleChatOpen] = useState(true);
+  const [sampleProfileOpen, setSampleProfileOpen] = useState(false);
   switch (page) {
+    case "Account":
+      return <WhatsAppAccountOverview />;
     case "Inbox":
-      return <WhatsAppPageFrame title="Inbox" subtitle="Manage customer conversations and keep your team in sync." hideHeading><div className="whatsapp-inbox-toolbar"><button className="selected">WhatsApp</button><button>Open Chats⌄</button><button>Assignee⌄</button><button>Reply Status⌄</button><button>Read / Unread⌄</button><button>Response Window⌄</button></div><div className="whatsapp-inbox-layout"><section className="whatsapp-inbox-list"><div className="whatsapp-inbox-list-heading"><strong>Open Chats</strong><span>0</span></div><div className="whatsapp-inbox-search">⌕ <span>Search conversations</span></div><div className="whatsapp-inbox-list-empty"><div>＋</div><strong>No Chats Found</strong><span>Try adjusting your filters to see more conversations.</span></div></section><section className="whatsapp-conversation-empty"><div className="whatsapp-conversation-icon">◌</div><h2>Select a conversation</h2><p>Choose a chat from the list to view messages and reply to your customer.</p></section></div></WhatsAppPageFrame>;
+      return <WhatsAppPageFrame title="Inbox" subtitle="Manage customer conversations and keep your team in sync." hideHeading><div className="whatsapp-inbox-layout whatsapp-inbox-full"><section className="whatsapp-inbox-list"><div className="whatsapp-inbox-list-heading"><strong>Open Chats</strong><span>{sampleChatOpen ? "1" : "0"}</span></div><div className="whatsapp-inbox-toolbar whatsapp-inbox-list-filters">{["All", "Unread", "Replied", "Failed", "Not Seen", "Assigned"].map((label, index) => <button key={label} className={index === 0 ? "selected" : ""}>{label}</button>)}</div><div className="whatsapp-inbox-search">⌕ <span>Search conversations</span></div>{sampleChatOpen ? <button className="whatsapp-sample-chat" type="button" onClick={() => setSampleChatOpen(true)}><span className="whatsapp-sample-avatar">S</span><span className="whatsapp-sample-chat-copy"><strong>Sample Customer <small>PREVIEW</small></strong><span>Hi! I’d like to know more about your service.</span></span><time>10:42</time></button> : <div className="whatsapp-inbox-list-empty"><div>＋</div><strong>No Chats Found</strong><span>Try adjusting your filters to see more conversations.</span></div>}</section><section className="whatsapp-conversation-empty whatsapp-sample-conversation"><header><button type="button" className="whatsapp-sample-contact-trigger" onClick={() => setSampleProfileOpen(true)} aria-label="Open Sample Customer profile"><span className="whatsapp-sample-avatar">S</span><span><strong>Sample Customer</strong><small>Preview conversation · sample data</small></span></button><div className="whatsapp-sample-actions"><WhatsAppSampleWindowIndicator/><button type="button" aria-label="Tag conversation" title="Tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V4h9l8.6 8.6a.6.6 0 0 1 0 .8Z"/><circle cx="8" cy="8" r="1"/></svg><span>Tag</span></button><button type="button" aria-label="Assign conversation" title="Assign"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-1a5.5 5.5 0 0 1 11 0v1M19 8v6m-3-3h6"/></svg><span>Assign</span></button></div></header><div className="whatsapp-sample-banner">Sample preview only · This is not a real customer chat.</div><div className="whatsapp-sample-messages"><span className="whatsapp-sample-time">Today</span><p className="incoming">Hi! I’d like to know more about your service.<time>10:42</time></p><p className="outgoing">Hello! Thanks for reaching out. How can we help you today?<time>10:43</time></p><p className="incoming">Could you share some more details?<time>10:44</time></p></div><div className="whatsapp-sample-reply"><span>Type a message</span><button type="button" disabled>Send</button></div></section></div>{sampleProfileOpen && <WhatsAppSampleContactProfile onClose={() => setSampleProfileOpen(false)} />}</WhatsAppPageFrame>;
     case "Chat Analytics":
       return <WhatsAppPageFrame title="Conversation Analytics" subtitle="Find out if customers are getting timely responses and their issues resolved quickly."><div className="whatsapp-filter-bar"><button>Events⌄</button><button>Tags⌄</button><button>Last 7 days⌄</button><button>Export data ↗</button></div><div className="whatsapp-card-grid">{["Total Conversations", "Responded", "Resolved", "First response wait", "Average response wait", "Resolution time"].map((label) => <div className="whatsapp-metric-card" key={label}><small>{label}</small><strong>0</strong><span>No data yet</span></div>)}</div><div className="whatsapp-panel"><h2>Automation Messages Sent</h2><div className="whatsapp-mini-grid">{["Out of Office Message", "Welcome Message", "Delayed Message", "Workflow Conversations", "Custom Auto Replies"].map((label) => <div key={label}><span>{label}</span><strong>0</strong></div>)}</div></div></WhatsAppPageFrame>;
     case "Chat Assignment":

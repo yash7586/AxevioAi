@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { WhatsAppPage } from "../../page";
 
 const pageBySlug: Record<string, string> = {
+  account: "Account",
   analytics: "Chat Analytics",
   assignment: "Chat Assignment",
   campaigns: "Campaigns",
@@ -15,7 +16,7 @@ const pageBySlug: Record<string, string> = {
   "intent-matching": "AI Intent Matching",
   "ai-agent": "WhatsApp AI Agent",
   forms: "WhatsApp Forms",
-  "interactive-lists": "Interactive Lists",
+  lists: "Interactive Lists",
   "commerce-settings": "Commerce Settings",
   catalog: "Catalog",
   "checkout-bot": "Checkout Bot",
