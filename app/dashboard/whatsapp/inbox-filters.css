@@ -82,6 +82,17 @@
 .whatsapp-line-chart>div{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:5px;padding:18px;text-align:center}
 .whatsapp-line-chart strong{color:#5d5968;font-size:12px}
 .whatsapp-line-chart span,.whatsapp-chart-no-data{color:#8b8892;font-size:10px;line-height:1.5}
+.whatsapp-line-legend{display:flex;flex-wrap:wrap;gap:8px 13px;margin-top:12px}
+.whatsapp-line-legend>span{display:flex;align-items:center;gap:5px;color:#66626e;font-size:9px}
+.whatsapp-line-legend i{width:7px;height:7px;border-radius:50%;background:#8b72ca}
+.whatsapp-line-legend i.seen{background:#48a77b}.whatsapp-line-legend i.clicked{background:#e3aa4d}.whatsapp-line-legend i.replied{background:#5a91d2}.whatsapp-line-legend i.failed{background:#d96e73}
+.whatsapp-event-bars{display:flex;min-height:185px;align-items:stretch;justify-content:space-around;gap:10px;padding:10px 5px 0;border-bottom:1px solid #ece9f0}
+.whatsapp-event-column{display:grid;min-width:0;flex:1;grid-template-rows:20px minmax(70px,1fr) 28px;justify-items:center;gap:7px}
+.whatsapp-event-column>strong{color:#85818c;font-size:10px;font-weight:550}
+.whatsapp-event-column>i{display:flex;width:min(26px,70%);height:100%;align-items:flex-end;overflow:hidden;border-radius:8px 8px 2px 2px;background:#f0edf4}
+.whatsapp-event-column>i>b{display:block;width:100%;height:0;background:#9077cf}
+.whatsapp-event-column.event-1>i>b{background:#48a77b}.whatsapp-event-column.event-2>i>b{background:#e3aa4d}.whatsapp-event-column.event-3>i>b{background:#5a91d2}.whatsapp-event-column.event-4>i>b{background:#d96e73}
+.whatsapp-event-column>span{color:#66626e;font-size:9px;text-align:center}
 .whatsapp-donut-layout{display:flex;min-height:205px;align-items:center;justify-content:center;gap:24px;padding:8px}
 .whatsapp-donut-chart{position:relative;display:grid;width:150px;height:150px;flex:none;place-items:center}
 .whatsapp-donut-chart svg{width:100%;height:100%;transform:rotate(-90deg)}

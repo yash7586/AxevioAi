@@ -168,7 +168,7 @@ function WhatsAppSampleContactProfile({ onClose }: { onClose: () => void }) {
   </div>;
 }
 
-const conversationAnalyticsMetrics = ["Total Conversations", "Responded", "Resolved", "First response wait", "Average response wait", "Resolution time"];
+const messageAnalyticsMetrics = ["Messages Sent", "Messages Seen", "Button Clicks", "Replies", "Failed Messages", "Chats Assigned to Agents", "Unassigned Chats"];
 const automationAnalyticsMetrics = ["Out of Office Message", "Welcome Message", "Delayed Message", "Workflow Conversations", "Custom Auto Replies"];
 
 function WhatsAppAnalyticsFilters() {
@@ -177,7 +177,7 @@ function WhatsAppAnalyticsFilters() {
   const [exportNotice, setExportNotice] = useState("");
   const filtersRef = useRef<HTMLDivElement>(null);
   const options: Record<keyof typeof filters, string[]> = {
-    Events: ["All events", "Incoming", "Outgoing", "Delivered", "Read", "Failed"],
+    Events: ["All events", "Sent", "Seen", "Button clicked", "Replied", "Failed", "Assigned to agent"],
     Tags: ["All tags", "Tagged", "Untagged"],
     Period: ["Last 7 days", "Last 30 days", "Last 90 days"],
   };
@@ -201,7 +201,7 @@ function WhatsAppAnalyticsFilters() {
       ["Conversation Analytics export"],
       ["Event filter", filters.Events], ["Tag filter", filters.Tags], ["Date range", filters.Period],
       ["Metric", "Value"],
-      ...conversationAnalyticsMetrics.map(label => [label, 0]),
+      ...messageAnalyticsMetrics.map(label => [label, 0]),
       ...automationAnalyticsMetrics.map(label => [label, 0]),
       ["Note", "Analytics source is not connected; values match the zero-data UI."],
     ];
@@ -230,23 +230,26 @@ function WhatsAppAnalyticsFilters() {
 function WhatsAppAnalyticsCharts() {
   return <div className="whatsapp-analytics-chart-grid">
     <section className="whatsapp-analytics-chart-card">
-      <header><div><small>CONVERSATIONS</small><h2>Conversation trend</h2></div><span>Line chart</span></header>
-      <div className="whatsapp-line-chart" role="img" aria-label="Conversation trend chart; no analytics data yet">
+      <header><div><small>MESSAGE ACTIVITY</small><h2>Message activity over time</h2></div><span>Line chart</span></header>
+      <div className="whatsapp-line-chart" role="img" aria-label="Message activity trend for messages sent, seen, button clicks, replies, and failed messages; no analytics data yet">
         <svg viewBox="0 0 560 220" preserveAspectRatio="none" aria-hidden="true"><path d="M44 20H550M44 60H550M44 100H550M44 140H550M44 180H550M44 20V180M128 20V180M212 20V180M296 20V180M380 20V180M464 20V180M550 20V180" /></svg>
-        <div><strong>No data yet</strong><span>Conversation volume will appear when analytics data is connected.</span></div>
+        <div><strong>No data yet</strong><span>Message activity will appear when analytics data is connected.</span></div>
       </div>
+      <div className="whatsapp-line-legend"><span><i className="sent"/>Sent</span><span><i className="seen"/>Seen</span><span><i className="clicked"/>Button clicks</span><span><i className="replied"/>Replies</span><span><i className="failed"/>Failed</span></div>
     </section>
     <section className="whatsapp-analytics-chart-card">
-      <header><div><small>OUTCOMES</small><h2>Response status</h2></div><span>Donut chart</span></header>
+      <header><div><small>MESSAGE EVENTS</small><h2>Messages by event</h2></div><span>Bar chart</span></header>
+      <div className="whatsapp-event-bars" role="img" aria-label="Message event counts for sent, seen, button clicks, replies, and failed messages; no analytics data yet">
+        {["Sent", "Seen", "Button clicks", "Replies", "Failed"].map((label, index) => <div className={`whatsapp-event-column event-${index}`} key={label}><strong>—</strong><i><b /></i><span>{label}</span></div>)}
+      </div>
+      <p className="whatsapp-chart-no-data">No data yet · event counts appear when message analytics is connected.</p>
+    </section>
+    <section className="whatsapp-analytics-chart-card">
+      <header><div><small>TEAM WORKLOAD</small><h2>Chat assignment</h2></div><span>Donut chart</span></header>
       <div className="whatsapp-donut-layout">
-        <div className="whatsapp-donut-chart" role="img" aria-label="Response status donut chart; no analytics data yet"><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="57" /></svg><span>—</span></div>
-        <div className="whatsapp-chart-legend"><div><i className="responded"/><span>Responded</span><b>—</b></div><div><i className="resolved"/><span>Resolved</span><b>—</b></div><small>No data yet</small></div>
+        <div className="whatsapp-donut-chart" role="img" aria-label="Chat assignment donut chart for assigned and unassigned chats; no analytics data yet"><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="57" /></svg><span>—</span></div>
+        <div className="whatsapp-chart-legend"><div><i className="responded"/><span>Assigned to agents</span><b>—</b></div><div><i className="resolved"/><span>Unassigned</span><b>—</b></div><small>No assignment data yet</small></div>
       </div>
-    </section>
-    <section className="whatsapp-analytics-chart-card">
-      <header><div><small>RESPONSE SPEED</small><h2>Wait and resolution times</h2></div><span>Bar chart</span></header>
-      <div className="whatsapp-response-bars" role="img" aria-label="Response time bar chart; no analytics data yet">{["First response wait", "Average response wait", "Resolution time"].map(label => <div key={label}><span>{label}</span><i><b /></i><strong>—</strong></div>)}</div>
-      <p className="whatsapp-chart-no-data">No data yet · response times will appear after conversations are recorded.</p>
     </section>
     <section className="whatsapp-analytics-chart-card">
       <header><div><small>AUTOMATION</small><h2>Automation messages sent</h2></div><span>Horizontal bars</span></header>
