@@ -415,6 +415,7 @@ function WhatsAppCampaignsView() {
     : ["Campaign name", "Status", "Category", "Created by", "Date set live"];
 
   return <>
+    <div className="whatsapp-campaign-actions"><button type="button" className="whatsapp-campaign-new-button">＋ New Campaign</button></div>
     <div className="whatsapp-campaign-tabs" role="tablist" aria-label="Campaign type">
       {tabs.map(tab => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? "selected" : ""} onClick={() => { setActiveTab(tab); setOpenFilter(null); }}>{tab}</button>)}
     </div>
