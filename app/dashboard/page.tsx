@@ -227,35 +227,45 @@ function WhatsAppAnalyticsFilters() {
   </div>;
 }
 
-function WhatsAppAnalyticsCharts() {
-  return <div className="whatsapp-analytics-chart-grid">
-    <section className="whatsapp-analytics-chart-card">
-      <header><div><small>MESSAGE ACTIVITY</small><h2>Message activity over time</h2></div><span>Line chart</span></header>
-      <div className="whatsapp-line-chart" role="img" aria-label="Message activity trend for messages sent, seen, button clicks, replies, and failed messages; no analytics data yet">
+type AnalyticsChartType = "Line" | "Bar" | "Donut";
+
+function WhatsAppAnalyticsGraph({ eyebrow, title, labels, defaultType = "Bar" }: { eyebrow: string; title: string; labels: string[]; defaultType?: AnalyticsChartType }) {
+  const [chartType, setChartType] = useState<AnalyticsChartType>(defaultType);
+  const chartLabel = `${title} ${chartType.toLowerCase()} chart; no analytics data yet`;
+
+  return <section className="whatsapp-analytics-chart-card">
+    <header><div><small>{eyebrow}</small><h2>{title}</h2></div><div className="whatsapp-chart-type-switch" role="group" aria-label={`${title} chart type`}>
+      {(["Line", "Bar", "Donut"] as const).map(type => <button type="button" key={type} className={chartType === type ? "selected" : ""} aria-pressed={chartType === type} onClick={() => setChartType(type)}>{type}</button>)}
+    </div></header>
+    {chartType === "Line" && <>
+      <div className="whatsapp-line-chart" role="img" aria-label={chartLabel}>
         <svg viewBox="0 0 560 220" preserveAspectRatio="none" aria-hidden="true"><path d="M44 20H550M44 60H550M44 100H550M44 140H550M44 180H550M44 20V180M128 20V180M212 20V180M296 20V180M380 20V180M464 20V180M550 20V180" /></svg>
-        <div><strong>No data yet</strong><span>Message activity will appear when analytics data is connected.</span></div>
+        <div><strong>No data yet</strong><span>Chart data will appear when analytics is connected.</span></div>
       </div>
-      <div className="whatsapp-line-legend"><span><i className="sent"/>Sent</span><span><i className="seen"/>Seen</span><span><i className="clicked"/>Button clicks</span><span><i className="replied"/>Replies</span><span><i className="failed"/>Failed</span></div>
-    </section>
-    <section className="whatsapp-analytics-chart-card">
-      <header><div><small>MESSAGE EVENTS</small><h2>Messages by event</h2></div><span>Bar chart</span></header>
-      <div className="whatsapp-event-bars" role="img" aria-label="Message event counts for sent, seen, button clicks, replies, and failed messages; no analytics data yet">
-        {["Sent", "Seen", "Button clicks", "Replies", "Failed"].map((label, index) => <div className={`whatsapp-event-column event-${index}`} key={label}><strong>—</strong><i><b /></i><span>{label}</span></div>)}
+      <div className="whatsapp-line-legend">{labels.map((label, index) => <span key={label}><i className={index === 1 ? "seen" : index === 2 ? "clicked" : index === 3 ? "replied" : index === 4 ? "failed" : "sent"}/>{label}</span>)}</div>
+    </>}
+    {chartType === "Bar" && <>
+      <div className="whatsapp-event-bars" role="img" aria-label={chartLabel}>
+        {labels.map((label, index) => <div className={`whatsapp-event-column event-${index % 5}`} key={label}><strong>—</strong><i><b /></i><span>{label}</span></div>)}
       </div>
-      <p className="whatsapp-chart-no-data">No data yet · event counts appear when message analytics is connected.</p>
-    </section>
-    <section className="whatsapp-analytics-chart-card">
-      <header><div><small>TEAM WORKLOAD</small><h2>Chat assignment</h2></div><span>Donut chart</span></header>
-      <div className="whatsapp-donut-layout">
-        <div className="whatsapp-donut-chart" role="img" aria-label="Chat assignment donut chart for assigned and unassigned chats; no analytics data yet"><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="57" /></svg><span>—</span></div>
-        <div className="whatsapp-chart-legend"><div><i className="responded"/><span>Assigned to agents</span><b>—</b></div><div><i className="resolved"/><span>Unassigned</span><b>—</b></div><small>No assignment data yet</small></div>
-      </div>
-    </section>
-    <section className="whatsapp-analytics-chart-card">
-      <header><div><small>AUTOMATION</small><h2>Automation messages sent</h2></div><span>Horizontal bars</span></header>
-      <div className="whatsapp-automation-bars" role="img" aria-label="Automation message bar chart; no analytics data yet">{automationAnalyticsMetrics.map(label => <div key={label}><span>{label}</span><i><b /></i><strong>—</strong></div>)}</div>
-      <p className="whatsapp-chart-no-data">No data yet · automation counts are unavailable until analytics is connected.</p>
-    </section>
+      <p className="whatsapp-chart-no-data">No data yet · counts appear when analytics is connected.</p>
+    </>}
+    {chartType === "Donut" && <div className="whatsapp-donut-layout">
+      <div className="whatsapp-donut-chart" role="img" aria-label={chartLabel}><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="57" /></svg><span>—</span></div>
+      <div className="whatsapp-chart-legend">{labels.slice(0, 5).map((label, index) => <div key={label}><i className={index === 1 ? "resolved" : "responded"}/><span>{label}</span><b>—</b></div>)}<small>No data yet · counts appear when analytics is connected.</small></div>
+    </div>}
+  </section>;
+}
+
+function WhatsAppAnalyticsCharts() {
+  const messageEvents = ["Sent", "Seen", "Button clicks", "Replies", "Failed"];
+  const assignmentEvents = ["Assigned to agents", "Unassigned"];
+  return <div className="whatsapp-analytics-chart-grid">
+    <WhatsAppAnalyticsGraph eyebrow="MESSAGE ACTIVITY" title="Message activity over time" labels={messageEvents} defaultType="Line" />
+    <WhatsAppAnalyticsGraph eyebrow="MESSAGE EVENTS" title="Messages by event" labels={messageEvents} />
+    <WhatsAppAnalyticsGraph eyebrow="TEAM WORKLOAD" title="Chat assignment" labels={assignmentEvents} defaultType="Donut" />
+    <WhatsAppAnalyticsGraph eyebrow="AUTOMATION" title="Automation messages sent" labels={automationAnalyticsMetrics} />
+    <WhatsAppAnalyticsGraph eyebrow="AGENT WORKLOAD" title="Chat assignment over time" labels={assignmentEvents} defaultType="Line" />
   </div>;
 }
 
