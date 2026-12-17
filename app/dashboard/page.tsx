@@ -382,6 +382,54 @@ function WhatsAppTable({ columns, rows = [] }: { columns: string[]; rows?: strin
   return <div className="whatsapp-table"><div className="whatsapp-table-row whatsapp-table-head">{columns.map((column) => <span key={column}>{column}</span>)}</div>{rows.length ? rows.map((row, index) => <div className="whatsapp-table-row" key={index}>{row.map((cell, cellIndex) => <span key={cellIndex}>{cell}</span>)}</div>) : <WhatsAppEmptyState title="No results found" text="Data will appear here once your WhatsApp activity begins." />}</div>;
 }
 
+function WhatsAppCampaignsView() {
+  const tabs = ["One Time Campaigns", "Ongoing Campaigns", "API Campaigns"] as const;
+  const filters = {
+    Status: ["All statuses", "Draft", "Scheduled", "Live", "Paused", "Completed", "Failed"],
+    Category: ["All categories", "Marketing", "Utility", "Authentication"],
+    "Created by": ["Anyone", "Me", "Team members"],
+    "Date set live": ["Any time", "Today", "Last 7 days", "Last 30 days", "Custom range"],
+  } as const;
+  type CampaignFilter = keyof typeof filters;
+  const [activeTab, setActiveTab] = useState<(typeof tabs)[number]>(tabs[0]);
+  const [openFilter, setOpenFilter] = useState<CampaignFilter | null>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const [selectedFilters, setSelectedFilters] = useState<Record<CampaignFilter, string>>({
+    Status: "All statuses", Category: "All categories", "Created by": "Anyone", "Date set live": "Any time",
+  });
+  useEffect(() => {
+    if (!openFilter) return;
+    const closeOutside = (event: MouseEvent) => {
+      if (event.target instanceof Node && !filtersRef.current?.contains(event.target)) setOpenFilter(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpenFilter(null); };
+    document.addEventListener("mousedown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [openFilter]);
+  const campaignColumns = activeTab === "API Campaigns"
+    ? ["Campaign name", "Status", "Category", "API source", "Date set live"]
+    : ["Campaign name", "Status", "Category", "Created by", "Date set live"];
+
+  return <>
+    <div className="whatsapp-campaign-tabs" role="tablist" aria-label="Campaign type">
+      {tabs.map(tab => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? "selected" : ""} onClick={() => { setActiveTab(tab); setOpenFilter(null); }}>{tab}</button>)}
+    </div>
+    <div className="whatsapp-campaign-filters" aria-label="Campaign filters" ref={filtersRef}>
+      {(Object.keys(filters) as CampaignFilter[]).map(filter => <div className="whatsapp-campaign-filter" key={filter}>
+        <button type="button" aria-haspopup="listbox" aria-expanded={openFilter === filter} onClick={() => setOpenFilter(current => current === filter ? null : filter)}>{selectedFilters[filter]}<span aria-hidden="true">⌄</span></button>
+        {openFilter === filter && <div className="whatsapp-campaign-filter-menu" role="listbox" aria-label={filter}>
+          {filters[filter].map(option => <button type="button" role="option" aria-selected={selectedFilters[filter] === option} className={selectedFilters[filter] === option ? "selected" : ""} key={option} onClick={() => { setSelectedFilters(current => ({ ...current, [filter]: option })); setOpenFilter(null); }}>{option}{selectedFilters[filter] === option && <span aria-hidden="true">✓</span>}</button>)}
+        </div>}
+      </div>)}
+    </div>
+    <WhatsAppTable columns={campaignColumns} />
+  </>;
+}
+
 export function WhatsAppPage({ page }: { page: string }) {
   const [sampleChatOpen, setSampleChatOpen] = useState(true);
   const [sampleProfileOpen, setSampleProfileOpen] = useState(false);
@@ -418,7 +466,7 @@ export function WhatsAppPage({ page }: { page: string }) {
         <WhatsAppAssignmentSettings />
       </WhatsAppPageFrame>;
     case "Campaigns":
-      return <WhatsAppPageFrame title="Campaigns" subtitle="Create and manage WhatsApp broadcasts and trigger-based messages." hideHeading><div className="whatsapp-tabs"><button className="selected">One Time Campaigns</button><button>Ongoing Campaigns</button><button>API Campaigns</button></div><div className="whatsapp-filter-bar"><button>Status⌄</button><button>Category⌄</button><button>Created by⌄</button><button>Date set live⌄</button></div><WhatsAppTable columns={["Campaign name", "Status", "Category", "Created by", "Date set live"]} /></WhatsAppPageFrame>;
+      return <WhatsAppPageFrame title="Campaigns" subtitle="Create and manage WhatsApp broadcasts and trigger-based messages." hideHeading><WhatsAppCampaignsView /></WhatsAppPageFrame>;
     case "Segments":
       return <WhatsAppPageFrame title="Segments" subtitle="Create and update audience segments." action="Create New Segment"><WhatsAppEmptyState title="No segments yet" text="Create segments to organize and filter your contacts more efficiently." action="Create New Segment" /></WhatsAppPageFrame>;
     case "Campaign Reports":
