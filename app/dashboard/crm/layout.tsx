@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import WorkspaceMainSidebar from "../workspace-main-sidebar";
-import { WorkspaceIcon } from "../page";
+import { WorkspaceIcon } from "../dashboard-page";
 import { CrmPage, crmNavGroups, crmRouteByLabel, ZohoLogo } from "./crm-pages";
 
 const crmIconByLabel: Record<string, "crm" | "activities" | "contacts" | "accounts" | "billing" | "templates" | "meetings" | "flows" | "approvals" | "settings" | "reports" | "integrations" | "team" | "catalog"> = { "CRM Dashboard": "crm", Activities: "activities", Notifications: "activities", Leads: "contacts", Contacts: "contacts", Accounts: "accounts", Deals: "billing", Quotes: "templates", "Sales Orders": "billing", Tasks: "activities", Calls: "meetings", Meetings: "meetings", Calendar: "meetings", Workflows: "flows", "Assignment Rules": "flows", "Approval Processes": "approvals", Blueprint: "flows", Functions: "settings", Reports: "reports", Dashboards: "reports", Forecasts: "reports", "Sales Analytics": "reports", "Zoho CRM Accounts": "accounts", "Users & Roles": "team", "Custom Fields": "settings", Integrations: "integrations", "Import / Export": "catalog" };

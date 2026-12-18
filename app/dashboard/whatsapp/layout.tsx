@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { WorkspaceIcon, whatsappNavGroups } from "../page";
+import { WorkspaceIcon, whatsappNavGroups } from "../dashboard-page";
 import WorkspaceMainSidebar from "../workspace-main-sidebar";
 
 const routeByLabel: Record<string, string> = { "Axevio AI": "account", Inbox: "", "Chat Analytics": "analytics", "Chat Assignment": "assignment", Campaigns: "campaigns", Segments: "segments", "Campaign Reports": "campaign-reports", "Basic Automations": "basic-automations", "Custom Auto Reply": "custom-reply", Workflows: "workflows", "AI Intent Matching": "intent-matching", "WhatsApp AI Agent": "ai-agent", "WhatsApp Forms": "forms", "Interactive Lists": "lists", "Commerce Settings": "commerce-settings", Catalog: "catalog", "Checkout Bot": "checkout-bot", "Order Panel": "order-panel" };
