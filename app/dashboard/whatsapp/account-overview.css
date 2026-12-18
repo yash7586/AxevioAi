@@ -154,6 +154,11 @@
 .wa-account-icon.purple{background:#eaf6ee;color:#28764f}
 .wa-account-avatar,.wa-account-profile-avatar{background:#e8f5ec;color:#24764e}
 .wa-account-link,.wa-profile-website-row>button,.wa-profile-add{color:#28764f}
+/* Keep Business Account actions aligned with the WhatsApp green button treatment. */
+.wa-account-page .wa-account-button,.wa-account-page .wa-profile-save{min-height:36px;padding:8px 12px;border:1px solid #9acdb3;border-radius:7px;background:#fff;color:#087d58;font-size:12px;font-weight:600;box-shadow:none}
+.wa-account-page .wa-account-button:hover:not(:disabled),.wa-account-page .wa-profile-save:hover{border-color:#48b97d;background:#effaf3;color:#087d58}
+.wa-account-page .wa-account-button:disabled{border-color:#cfe1d5;background:#f7faf8;color:#8da096;opacity:1}
+.wa-account-page .wa-account-journey button.selected{border-color:#9acdb3;background:#effaf3;color:#087d58}
 .wa-account-next{background:#f1f8f3}
 .wa-account-journey button.selected,.wa-account-methods button.selected{border-color:#b6dfc9;background:#eaf6ee;color:#28764f}
 .wa-account-form input:focus,.wa-account-form textarea:focus,.wa-account-evidence input:focus,.wa-account-verification-field input:focus{border-color:#65b989}

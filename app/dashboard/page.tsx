@@ -68,9 +68,9 @@ export function WorkspaceIcon({ name }: { name: WorkspaceIconName }) {
   return <svg {...common}>{icons[name]}</svg>;
 }
 
-function WhatsAppPageFrame({ title, subtitle, action, hideHeading = false, children }: { title: string; subtitle: string; action?: string; hideHeading?: boolean; children: React.ReactNode }) {
+function WhatsAppPageFrame({ title, subtitle, action, actionClassName = "", onAction, actionMenu, hideHeading = false, children }: { title: string; subtitle: string; action?: string; actionClassName?: string; onAction?: () => void; actionMenu?: React.ReactNode; hideHeading?: boolean; children: React.ReactNode }) {
   return <div className="whatsapp-page-content">
-    {!hideHeading && <div className="whatsapp-page-heading"><div><h1>{title}</h1><p>{subtitle}</p></div>{action && <button className="whatsapp-outline-action">＋ {action}</button>}</div>}
+    {!hideHeading && <div className="whatsapp-page-heading"><div><h1>{title}</h1><p>{subtitle}</p></div>{action && <div className="whatsapp-page-action-wrap"><button type="button" onClick={onAction} className={`whatsapp-outline-action ${actionClassName}`}>＋ {action}</button>{actionMenu}</div>}</div>}
     {children}
   </div>;
 }
@@ -144,8 +144,134 @@ function WhatsAppAssignmentSettings() {
   </div>;
 }
 
-function WhatsAppEmptyState({ title, text, action }: { title: string; text: string; action?: string }) {
-  return <div className="whatsapp-empty"><div className="whatsapp-empty-mark">＋</div><h2>{title}</h2><p>{text}</p>{action && <button className="whatsapp-primary-action">{action}</button>}</div>;
+function WhatsAppEmptyState({ title, text, action, actionClassName = "", onAction }: { title: string; text: string; action?: string; actionClassName?: string; onAction?: () => void }) {
+  return <div className="whatsapp-empty"><div className="whatsapp-empty-mark">＋</div><h2>{title}</h2><p>{text}</p>{action && <button type="button" onClick={onAction} className={`whatsapp-primary-action ${actionClassName}`}>{action}</button>}</div>;
+}
+
+type SegmentTagRule = { mode: "has" | "not has"; tag: string };
+type SavedSegment = { id: string; name: string; rule: SegmentTagRule; count: number };
+const segmentContacts = [
+  { name: "Shreeji Enterprises", optedIn: true, blocked: false, tags: ["17_Oct_HindiDemo", "Customers"] },
+  { name: "Asha Rao", optedIn: true, blocked: false, tags: ["Customers"] },
+  { name: "Vikram S", optedIn: true, blocked: false, tags: ["17_Oct_HindiDemo"] },
+  { name: "Nandini D", optedIn: true, blocked: false, tags: [] },
+];
+const segmentStorageKey = "axevio-whatsapp-segments";
+
+function WhatsAppSegmentBuilder({ onClose, onSaved }: { onClose: () => void; onSaved: (segment: SavedSegment) => void }) {
+  const tags = Array.from(new Set(segmentContacts.flatMap(contact => contact.tags))).sort();
+  const [name, setName] = useState("");
+  const [mode, setMode] = useState<SegmentTagRule["mode"]>("has");
+  const [tag, setTag] = useState(tags[0] ?? "");
+  const [tagPickerOpen, setTagPickerOpen] = useState(false);
+  const matchingContacts = segmentContacts.filter(contact => mode === "has" ? contact.tags.includes(tag) : !contact.tags.includes(tag));
+  const save = () => {
+    const trimmedName = name.trim();
+    if (!trimmedName || !tag) return;
+    const segment = { id: `${Date.now()}`, name: trimmedName, rule: { mode, tag }, count: matchingContacts.length };
+    try {
+      const stored = JSON.parse(window.localStorage.getItem(segmentStorageKey) || "[]") as SavedSegment[];
+      window.localStorage.setItem(segmentStorageKey, JSON.stringify([...stored, segment]));
+    } catch { /* keep the builder usable when storage is unavailable */ }
+    onSaved(segment);
+  };
+  return <section className="whatsapp-segment-builder" aria-label="Create segment">
+    <header><div><span className="whatsapp-segment-eyebrow">AUDIENCE SEGMENT</span><h2>Create New Segment</h2><p>Build a reusable audience from your WhatsApp contacts.</p></div><button type="button" className="whatsapp-segment-close" onClick={onClose} aria-label="Close segment builder">×</button></header>
+    <label className="whatsapp-segment-name"><strong>Segment name</strong><input value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Hindi demo contacts" autoFocus /></label>
+    <div className="whatsapp-segment-fixed-rules" aria-label="Required contact filters"><span>◉ Opted In is Yes</span><i>and</i><span>⊘ Blocked is No</span></div>
+    <div className="whatsapp-segment-rule-card"><div className="whatsapp-segment-rule-heading"><div><strong>Tags</strong><small>Choose contacts by a tag</small></div><span className="whatsapp-segment-rule-count">{matchingContacts.length} contacts</span></div><div className="whatsapp-segment-rule-modes" role="group" aria-label="Tag match mode"><button type="button" className={mode === "has" ? "selected" : ""} onClick={() => setMode("has")}>◉ has</button><button type="button" className={mode === "not has" ? "selected" : ""} onClick={() => setMode("not has")}>○ not has</button></div><div className="whatsapp-tag-picker"><button type="button" className="whatsapp-tag-picker-trigger" onClick={() => setTagPickerOpen(open => !open)}>{tag || "Select a tag"}<span>⌄</span></button>{tagPickerOpen && <div className="whatsapp-tag-picker-menu" role="listbox">{tags.map(item => <button type="button" className={tag === item ? "selected" : ""} key={item} onClick={() => { setTag(item); setTagPickerOpen(false); }}>{item}{tag === item && <span>✓</span>}</button>)}</div>}</div></div>
+    <footer><button type="button" className="whatsapp-segment-cancel" onClick={onClose}>Cancel</button><button type="button" className="whatsapp-segment-save" disabled={!name.trim() || !tag} onClick={save}>Save segment</button></footer>
+  </section>;
+}
+
+function WhatsAppSegmentsView() {
+  const [building, setBuilding] = useState(false);
+  const [segments, setSegments] = useState<SavedSegment[]>([]);
+  useEffect(() => { try { setSegments(JSON.parse(window.localStorage.getItem(segmentStorageKey) || "[]") as SavedSegment[]); } catch { setSegments([]); } }, []);
+  if (building) return <WhatsAppSegmentBuilder onClose={() => setBuilding(false)} onSaved={segment => { setSegments(current => [...current, segment]); setBuilding(false); }} />;
+  if (!segments.length) return <WhatsAppEmptyState title="No segments yet" text="Create segments to organize and filter your contacts more efficiently." action="Create New Segment" actionClassName="whatsapp-campaign-new-button" onAction={() => setBuilding(true)} />;
+  return <div className="whatsapp-segments-list"><div className="whatsapp-segments-list-heading"><div><strong>Your segments</strong><span>{segments.length} saved</span></div><button type="button" className="whatsapp-campaign-new-button" onClick={() => setBuilding(true)}>＋ Create New Segment</button></div>{segments.map(segment => <article key={segment.id}><div><strong>{segment.name}</strong><span>Opted In is Yes · Blocked is No</span></div><b>{segment.rule.mode} {segment.rule.tag}</b><small>{segment.count} contacts</small></article>)}</div>;
+}
+
+function WhatsAppSegmentsPage() {
+  const [building, setBuilding] = useState(false);
+  return <div className="whatsapp-segments-page"><WhatsAppPageFrame title="Segments" subtitle="Create and update audience segments." action="Create New Segment" actionClassName="whatsapp-campaign-new-button" onAction={() => setBuilding(true)}>{building ? <WhatsAppSegmentBuilder onClose={() => setBuilding(false)} onSaved={() => setBuilding(false)} /> : <WhatsAppSegmentsView />}</WhatsAppPageFrame></div>;
+}
+
+type CampaignReport = { id: string; generatedAt: string; generatedBy: string; email: string; status: "Ready" };
+const campaignReportsStorageKey = "axevio-whatsapp-campaign-reports";
+
+function WhatsAppCampaignReportsView({ reports, onGenerate }: { reports: CampaignReport[]; onGenerate: () => void }) {
+  const [downloadFor, setDownloadFor] = useState<string | null>(null);
+  const [deliveryMenuOpen, setDeliveryMenuOpen] = useState(false);
+  const downloadReport = (report: CampaignReport, format: "pdf" | "excel" | "docs") => {
+    const extension = format === "excel" ? "csv" : format === "docs" ? "doc" : "pdf";
+    const mime = format === "excel" ? "text/csv" : format === "docs" ? "application/msword" : "application/pdf";
+    const content = format === "excel" ? `Report,Generated by,Generated at\nCampaign report,${report.generatedBy},${report.generatedAt}\n` : `Campaign report\nGenerated by: ${report.generatedBy}\nGenerated at: ${report.generatedAt}\n`;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([content], { type: mime }));
+    link.download = `campaign-report-${report.id}.${extension}`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    setDownloadFor(null);
+  };
+  return <div className="whatsapp-campaign-reports">
+    <section className="whatsapp-report-delivery-card"><div><span className="whatsapp-report-eyebrow">REPORT DELIVERY</span><h2>Generate a campaign report</h2><p>Receive delivery, engagement and conversion data at your saved email address.</p></div><div className="whatsapp-report-email"><span>Report email</span><strong>demo@axevio.ai</strong><div className="whatsapp-report-delivery-action"><button type="button" className="whatsapp-campaign-new-button" onClick={() => setDeliveryMenuOpen(open => !open)}>Generate report⌄</button>{deliveryMenuOpen && <div className="whatsapp-report-download-menu"><button type="button" onClick={() => { onGenerate(); setDeliveryMenuOpen(false); }}>PDF</button><button type="button" onClick={() => { onGenerate(); setDeliveryMenuOpen(false); }}>Excel</button><button type="button" onClick={() => { onGenerate(); setDeliveryMenuOpen(false); }}>Docs</button></div>}</div></div></section>
+    <section className="whatsapp-report-history"><div className="whatsapp-report-history-heading"><div><h2>Report history</h2><p>Every generated report stays here so it can be generated again.</p></div><span>{reports.length} {reports.length === 1 ? "report" : "reports"}</span></div>{reports.length ? <div className="whatsapp-report-history-list">{reports.map(report => <article key={report.id}><span className="whatsapp-report-status">✓</span><div><strong>Campaign report</strong><small>{report.generatedAt} · Generated by {report.generatedBy}</small></div><span className="whatsapp-report-ready">{report.status}</span><div className="whatsapp-report-actions"><button type="button" className="whatsapp-campaign-new-button" onClick={onGenerate}>Generate again</button><button type="button" className="whatsapp-campaign-new-button" onClick={() => setDownloadFor(downloadFor === report.id ? null : report.id)}>Download⌄</button>{downloadFor === report.id && <div className="whatsapp-report-download-menu"><button type="button" onClick={() => downloadReport(report, "pdf")}>PDF</button><button type="button" onClick={() => downloadReport(report, "excel")}>Excel</button><button type="button" onClick={() => downloadReport(report, "docs")}>Docs</button></div>}</div></article>)}</div> : <div className="whatsapp-report-history-empty"><span>＋</span><strong>No reports generated yet</strong><p>Generate your first report and it will appear here.</p></div>}</section>
+  </div>;
+}
+
+function WhatsAppCampaignReportsPage() {
+  const [reports, setReports] = useState<CampaignReport[]>([]);
+  const [campaignPickerOpen, setCampaignPickerOpen] = useState(false);
+  const [selectedCampaign, setSelectedCampaign] = useState("All campaigns");
+  useEffect(() => { try { setReports(JSON.parse(window.localStorage.getItem(campaignReportsStorageKey) || "[]") as CampaignReport[]); } catch { setReports([]); } }, []);
+  const generateReport = () => {
+    const report: CampaignReport = { id: `${Date.now()}`, generatedAt: new Date().toLocaleString([], { dateStyle: "medium", timeStyle: "short" }), generatedBy: "You", email: "demo@axevio.ai", status: "Ready" };
+    setReports(current => { const next = [report, ...current]; try { window.localStorage.setItem(campaignReportsStorageKey, JSON.stringify(next)); } catch { /* history remains visible for this session */ } return next; });
+  };
+  const campaigns = ["All campaigns", "October Hindi Demo", "Product Launch Broadcast", "Customer Follow-up"];
+  return <WhatsAppPageFrame title="Campaign Reports" subtitle="Generate delivery, engagement and conversion reports for WhatsApp campaigns." action="Select Campaign" actionClassName="whatsapp-campaign-new-button" onAction={() => setCampaignPickerOpen(open => !open)} actionMenu={campaignPickerOpen && <div className="whatsapp-campaign-picker whatsapp-report-download-menu" role="menu">{campaigns.map(campaign => <button type="button" className={selectedCampaign === campaign ? "selected" : ""} key={campaign} onClick={() => { setSelectedCampaign(campaign); setCampaignPickerOpen(false); }}>{campaign}{selectedCampaign === campaign && <span>✓</span>}</button>)}</div>}><div className="whatsapp-selected-campaign">Campaign: <strong>{selectedCampaign}</strong></div><WhatsAppCampaignReportsView reports={reports} onGenerate={generateReport} /></WhatsAppPageFrame>;
+}
+
+const basicAutomationItems = [["Out of Office Message", "Reply outside working hours.", "Thanks for reaching out. Our team is currently away and will reply during working hours."], ["Welcome Message", "Greet new customers and returning customers after 24 hours.", "Hi! Thanks for contacting us. How can we help you today?"], ["Delayed Response Message", "Reply when your team is delayed.", "Thanks for your patience. Our team will be with you shortly."]] as const;
+const basicAutomationStorageKey = "axevio-whatsapp-basic-automation-messages";
+const businessHoursStorageKey = "axevio-whatsapp-business-hours";
+type DaySchedule = { enabled: boolean; start: string; end: string };
+type BusinessHours = { timezone: string; schedule: Record<string, DaySchedule> };
+const businessDayOptions = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const timezoneOptions = ["Asia/Kolkata (+05:30)", "Asia/Dubai (+04:00)", "Asia/Singapore (+08:00)", "Europe/London (+00:00)", "Europe/Paris (+01:00)", "America/New_York (-05:00)", "America/Los_Angeles (-08:00)", "Australia/Sydney (+10:00)"];
+const defaultBusinessHours: BusinessHours = { timezone: "Asia/Kolkata (+05:30)", schedule: Object.fromEntries(businessDayOptions.map(day => [day, { enabled: ["Mon", "Tue", "Wed", "Thu", "Fri"].includes(day), start: "10:00", end: "18:00" }])) };
+const basicAutomationToggleStorageKey = "axevio-whatsapp-basic-automation-toggles";
+
+function WhatsAppBasicAutomationsView() {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [savedMessages, setSavedMessages] = useState<Record<string, string>>({});
+  const [hours, setHours] = useState<BusinessHours>(defaultBusinessHours);
+  const [hoursDraft, setHoursDraft] = useState<BusinessHours>(hours);
+  const [editingHours, setEditingHours] = useState(false);
+  const [timezonePickerOpen, setTimezonePickerOpen] = useState(false);
+  const [toggleSettings, setToggleSettings] = useState({ autoResolve: true, readReceipts: false, typingIndicators: false });
+  useEffect(() => { try { setSavedMessages(JSON.parse(window.localStorage.getItem(basicAutomationStorageKey) || "{}") as Record<string, string>); } catch { setSavedMessages({}); } }, []);
+  useEffect(() => { try { const stored = JSON.parse(window.localStorage.getItem(businessHoursStorageKey) || "null") as Partial<BusinessHours> | null; if (stored?.schedule && stored.timezone) { const next = { timezone: stored.timezone, schedule: { ...defaultBusinessHours.schedule, ...stored.schedule } } as BusinessHours; setHours(next); setHoursDraft(next); } } catch { /* use defaults */ } }, []);
+  useEffect(() => { try { const stored = JSON.parse(window.localStorage.getItem(basicAutomationToggleStorageKey) || "null"); if (stored) setToggleSettings(current => ({ ...current, ...stored })); } catch { /* use defaults */ } }, []);
+  const openEditor = (title: string, defaultMessage: string) => { setEditing(title); setDraft(savedMessages[title] || defaultMessage); };
+  const cancelEditor = () => { setEditing(null); setDraft(""); };
+  const saveMessage = (title: string) => { const next = { ...savedMessages, [title]: draft.trim() }; setSavedMessages(next); try { window.localStorage.setItem(basicAutomationStorageKey, JSON.stringify(next)); } catch { /* keep saved state visible for this session */ } cancelEditor(); };
+  const formatTime = (value: string) => { const [hour, minute] = value.split(":").map(Number); const suffix = hour >= 12 ? "PM" : "AM"; const displayHour = hour % 12 || 12; return `${displayHour}:${String(minute).padStart(2, "0")} ${suffix}`; };
+  const enabledDays = businessDayOptions.filter(day => hours.schedule[day]?.enabled);
+  const dayLabel = enabledDays.length === 7 ? "Every day" : enabledDays.length === 5 && businessDayOptions.slice(0, 5).every(day => enabledDays.includes(day)) ? "Mon–Fri" : enabledDays.join(" · ") || "No days selected";
+  const firstSchedule = hours.schedule[enabledDays[0] || "Mon"] || { start: "10:00", end: "18:00" };
+  const saveHours = () => { if (!Object.values(hoursDraft.schedule).some(day => day.enabled)) return; setHours(hoursDraft); try { window.localStorage.setItem(businessHoursStorageKey, JSON.stringify(hoursDraft)); } catch { /* keep saved state visible for this session */ } setEditingHours(false); };
+  const updateToggle = (key: keyof typeof toggleSettings) => setToggleSettings(current => {
+    const next = { ...current, [key]: !current[key] };
+    if (key === "readReceipts" && next.readReceipts === false) next.typingIndicators = false;
+    try { window.localStorage.setItem(basicAutomationToggleStorageKey, JSON.stringify(next)); } catch { /* keep state visible for this session */ }
+    return next;
+  });
+  const toggleCard = (title: string, description: string, key: keyof typeof toggleSettings, disabled = false) => <article className={`whatsapp-automation-toggle-card ${disabled ? "disabled" : ""}`} key={title}><div><div className="whatsapp-automation-toggle-title"><h2>{title}</h2></div><p>{description}</p></div><button type="button" className={`whatsapp-brand-toggle ${toggleSettings[key] ? "on" : ""}`} disabled={disabled} aria-pressed={toggleSettings[key]} onClick={() => updateToggle(key)}><i /></button></article>;
+  return <div className="whatsapp-basic-automations"><section className="whatsapp-panel whatsapp-working-hours-card"><div><span className="whatsapp-automation-eyebrow">BUSINESS HOURS</span><h2>Working hours</h2><strong>{dayLabel} · {formatTime(firstSchedule.start)}–{formatTime(firstSchedule.end)}</strong><small className="whatsapp-hours-timezone">{hours.timezone}</small></div><div className="whatsapp-working-hours-actions"><span className="whatsapp-automation-hours-status">Active</span><button type="button" className="whatsapp-campaign-new-button" onClick={() => { setHoursDraft(hours); setEditingHours(open => !open); }}>{editingHours ? "Close" : "Edit hours"}</button></div></section>{editingHours && <section className="whatsapp-hours-editor"><div className="whatsapp-hours-timezone-field"><strong>Timezone</strong><div className="whatsapp-timezone-picker"><button type="button" className="whatsapp-timezone-trigger" onClick={() => setTimezonePickerOpen(open => !open)}>{hoursDraft.timezone}<span>⌄</span></button>{timezonePickerOpen && <div className="whatsapp-timezone-menu">{timezoneOptions.map(zone => <button type="button" className={hoursDraft.timezone === zone ? "selected" : ""} key={zone} onClick={() => { setHoursDraft(current => ({ ...current, timezone: zone })); setTimezonePickerOpen(false); }}>{zone}{hoursDraft.timezone === zone && <span>✓</span>}</button>)}</div>}</div></div><div className="whatsapp-hours-day-list"><strong>Working days and hours</strong>{businessDayOptions.map(day => { const schedule = hoursDraft.schedule[day]; return <div className="whatsapp-hours-day-row" key={day}><button type="button" className={`whatsapp-hours-toggle ${schedule.enabled ? "selected" : ""}`} onClick={() => setHoursDraft(current => ({ ...current, schedule: { ...current.schedule, [day]: { ...current.schedule[day], enabled: !current.schedule[day].enabled } } }))}>{schedule.enabled ? "✓" : ""}</button><b>{day}</b>{schedule.enabled ? <><input type="time" value={schedule.start} onChange={event => setHoursDraft(current => ({ ...current, schedule: { ...current.schedule, [day]: { ...current.schedule[day], start: event.target.value } } }))} /><span>to</span><input type="time" value={schedule.end} onChange={event => setHoursDraft(current => ({ ...current, schedule: { ...current.schedule, [day]: { ...current.schedule[day], end: event.target.value } } }))} /></> : <em>Closed</em>}</div>; })}</div><div className="whatsapp-hours-editor-actions"><button type="button" className="whatsapp-automation-cancel" onClick={() => setEditingHours(false)}>Cancel</button><button type="button" className="whatsapp-automation-save" disabled={!Object.values(hoursDraft.schedule).some(day => day.enabled)} onClick={saveHours}>Save hours</button></div></section>}<section className="whatsapp-automation-toggle-list">{toggleCard("Auto Resolve Chats", "Disable auto resolve intervened chats.", "autoResolve")}{toggleCard("Manage Read Receipts", "Enable to allow others to see whether you've read their messages or not. This will be applied to all incoming chats.", "readReceipts")}{toggleCard("Show Typing Indicators", "Enable Read Receipts first to use typing indicators.", "typingIndicators", !toggleSettings.readReceipts)}</section><section className="whatsapp-automation-list">{basicAutomationItems.map(([title, description, defaultMessage]) => <article className="whatsapp-automation-card" key={title}><div className="whatsapp-automation-card-heading"><div><h2>{title}</h2><p>{description}</p></div><button type="button" className="whatsapp-campaign-new-button" onClick={() => editing === title ? cancelEditor() : openEditor(title, defaultMessage)}>{editing === title ? "Close" : "Setup"}</button></div>{savedMessages[title] && <div className="whatsapp-automation-saved"><span>Saved message</span><p>{savedMessages[title]}</p></div>}{editing === title && <div className="whatsapp-automation-editor"><label>Message<textarea value={draft} onChange={event => setDraft(event.target.value)} rows={4} placeholder="Write the WhatsApp message customers should receive..." /></label><div><button type="button" className="whatsapp-automation-cancel" onClick={cancelEditor}>Cancel</button><button type="button" className="whatsapp-automation-save" disabled={!draft.trim()} onClick={() => saveMessage(title)}>Save message</button></div></div>}</article>)}</section></div>;
 }
 
 function WhatsAppSampleWindowIndicator() {
@@ -382,6 +508,48 @@ function WhatsAppTable({ columns, rows = [] }: { columns: string[]; rows?: strin
   return <div className="whatsapp-table"><div className="whatsapp-table-row whatsapp-table-head">{columns.map((column) => <span key={column}>{column}</span>)}</div>{rows.length ? rows.map((row, index) => <div className="whatsapp-table-row" key={index}>{row.map((cell, cellIndex) => <span key={cellIndex}>{cell}</span>)}</div>) : <WhatsAppEmptyState title="No results found" text="Data will appear here once your WhatsApp activity begins." />}</div>;
 }
 
+type CustomAutoReply = { id: string; name: string; trigger: string; reply: string; workflow: string; updatedAt: string };
+const customAutoReplyStorageKey = "axevio-whatsapp-custom-auto-replies";
+const customReplyWorkflows = ["No workflow", "Lead capture and follow-up", "Order processing and fulfillment", "Returns and refund management"];
+
+function WhatsAppCustomAutoReplyBuilder({ initial, onClose, onSaved }: { initial?: CustomAutoReply; onClose: () => void; onSaved: (reply: CustomAutoReply) => void }) {
+  const [name, setName] = useState(initial?.name || "");
+  const [trigger, setTrigger] = useState(initial?.trigger || "");
+  const [reply, setReply] = useState(initial?.reply || "");
+  const [workflow, setWorkflow] = useState(initial?.workflow || customReplyWorkflows[0]);
+  const [workflowConnected, setWorkflowConnected] = useState(Boolean(initial?.workflow && initial.workflow !== "No workflow"));
+  const [workflowPickerOpen, setWorkflowPickerOpen] = useState(false);
+  const save = () => {
+    if (!name.trim() || !trigger.trim() || !reply.trim()) return;
+    onSaved({ id: initial?.id || `${Date.now()}`, name: name.trim(), trigger: trigger.trim(), reply: reply.trim(), workflow, updatedAt: new Date().toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) });
+  };
+  return <section className="whatsapp-custom-reply-builder" aria-label="Custom auto reply editor">
+    <header><div><span className="whatsapp-reply-eyebrow">CUSTOM AUTO REPLY</span><h2>{initial ? "Edit custom reply" : "Create a custom reply"}</h2><p>Tell the AI what the customer may ask and how it should respond.</p></div><button type="button" className="whatsapp-segment-close" onClick={onClose} aria-label="Close editor">×</button></header>
+    <div className="whatsapp-custom-reply-form">
+      <label><strong>Reply name</strong><input value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Pricing questions" autoFocus /></label>
+      <label><strong>When the customer sends</strong><textarea value={trigger} onChange={event => setTrigger(event.target.value)} rows={3} placeholder="e.g. How much does the premium plan cost?" /><small>Add the question or intent this reply should recognize.</small></label>
+      <label><strong>AI should reply</strong><textarea value={reply} onChange={event => setReply(event.target.value)} rows={4} placeholder="Write the helpful WhatsApp response the AI should send..." /><small>This response is used when the customer message matches the trigger.</small></label>
+      <div className="whatsapp-custom-reply-workflow"><strong>After replying, connect to a workflow <em>Optional</em></strong>{workflowConnected ? <div className="whatsapp-custom-reply-workflow-row"><div className="whatsapp-workflow-picker"><button type="button" className="whatsapp-workflow-picker-trigger" onClick={() => setWorkflowPickerOpen(open => !open)}>{workflow}<span>⌄</span></button>{workflowPickerOpen && <div className="whatsapp-workflow-picker-menu">{customReplyWorkflows.filter(item => item !== "No workflow").map(item => <button type="button" className={workflow === item ? "selected" : ""} key={item} onClick={() => { setWorkflow(item); setWorkflowPickerOpen(false); }}>{item}{workflow === item && <span>✓</span>}</button>)}</div>}</div><button type="button" onClick={() => { setWorkflow(customReplyWorkflows[0]); setWorkflowConnected(false); setWorkflowPickerOpen(false); }}>Remove</button></div> : <button type="button" className="whatsapp-workflow-connect-button" onClick={() => setWorkflowConnected(true)}>＋ Connect workflow</button>}<small>Use this when the conversation needs a follow-up action.</small></div>
+    </div>
+    <footer><button type="button" className="whatsapp-reply-cancel" onClick={onClose}>Cancel</button><button type="button" className="whatsapp-reply-save" disabled={!name.trim() || !trigger.trim() || !reply.trim()} onClick={save}>{initial ? "Save changes" : "Save custom reply"}</button></footer>
+  </section>;
+}
+
+function WhatsAppCustomAutoRepliesPage() {
+  const [replies, setReplies] = useState<CustomAutoReply[]>([]);
+  const [editing, setEditing] = useState<CustomAutoReply | null>(null);
+  const [building, setBuilding] = useState(false);
+  useEffect(() => { try { setReplies(JSON.parse(window.localStorage.getItem(customAutoReplyStorageKey) || "[]") as CustomAutoReply[]); } catch { setReplies([]); } }, []);
+  const persist = (next: CustomAutoReply[]) => { setReplies(next); try { window.localStorage.setItem(customAutoReplyStorageKey, JSON.stringify(next)); } catch { /* keep the editor usable for this session */ } };
+  const saveReply = (item: CustomAutoReply) => { persist(editing ? replies.map(current => current.id === item.id ? item : current) : [item, ...replies]); setBuilding(false); setEditing(null); };
+  const openCreate = () => { setEditing(null); setBuilding(true); };
+  if (building) return <WhatsAppPageFrame title="Custom Auto Replies" subtitle="Auto-reply to specific customer questions."><WhatsAppCustomAutoReplyBuilder initial={editing || undefined} onClose={() => { setBuilding(false); setEditing(null); }} onSaved={saveReply} /></WhatsAppPageFrame>;
+  return <WhatsAppPageFrame title="Custom Auto Replies" subtitle="Auto-reply to specific customer questions." action="Add New Custom Reply" actionClassName="whatsapp-campaign-new-button" onAction={openCreate}>
+    <div className="whatsapp-info-banner"><strong>AI Intent Matching</strong> can route customer messages to the correct reply or workflow.</div>
+    {replies.length ? <section className="whatsapp-custom-reply-list"><div className="whatsapp-custom-reply-list-head"><strong>Your custom replies</strong><span>{replies.length} saved</span></div>{replies.map(item => <article key={item.id}><div><strong>{item.name}</strong><span>When: {item.trigger}</span></div><div><strong>AI reply</strong><span>{item.reply}</span></div><span>{item.workflow === "No workflow" ? "Reply only" : item.workflow}</span><small>{item.updatedAt}</small><button type="button" className="whatsapp-custom-reply-edit" onClick={() => { setEditing(item); setBuilding(true); }}>Edit</button></article>)}</section> : <section className="whatsapp-custom-reply-empty"><WhatsAppEmptyState title="No custom replies yet" text="Create a reply for common customer questions and optionally continue with a workflow." action="Add New Custom Reply" actionClassName="whatsapp-campaign-new-button" onAction={openCreate} /></section>}
+  </WhatsAppPageFrame>;
+}
+
 function WhatsAppCampaignsView() {
   const tabs = ["One Time Campaigns", "Ongoing Campaigns", "API Campaigns"] as const;
   const filters = {
@@ -469,13 +637,13 @@ export function WhatsAppPage({ page }: { page: string }) {
     case "Campaigns":
       return <WhatsAppPageFrame title="Campaigns" subtitle="Create and manage WhatsApp broadcasts and trigger-based messages." hideHeading><WhatsAppCampaignsView /></WhatsAppPageFrame>;
     case "Segments":
-      return <WhatsAppPageFrame title="Segments" subtitle="Create and update audience segments." action="Create New Segment"><WhatsAppEmptyState title="No segments yet" text="Create segments to organize and filter your contacts more efficiently." action="Create New Segment" /></WhatsAppPageFrame>;
+      return <WhatsAppSegmentsPage />;
     case "Campaign Reports":
-      return <WhatsAppPageFrame title="Campaign Reports" subtitle="Generate delivery, engagement and conversion reports for WhatsApp campaigns." action="Generate a Report"><div className="whatsapp-panel"><h2>Report delivery</h2><p>Generate a report and receive the complete campaign data by email.</p><div className="whatsapp-report-row"><span>Report email</span><strong>demo@axevio.ai</strong><button className="whatsapp-outline-action">Generate</button></div></div></WhatsAppPageFrame>;
+      return <WhatsAppCampaignReportsPage />;
     case "Basic Automations":
-      return <WhatsAppPageFrame title="Basic Automations" subtitle="Set up Welcome, Out of Office and Delayed Response messages."><div className="whatsapp-panel"><div className="whatsapp-working-hours"><h2>Working hours</h2><strong>Mon–Fri · 10:00 AM–6:00 PM</strong></div>{[["Out of Office Message", "Reply outside working hours."], ["Welcome Message", "Greet new customers and returning customers after 24 hours."], ["Delayed Response Message", "Reply when your team is delayed."]].map(([title, text]) => <div className="whatsapp-automation-row" key={title}><div><strong>{title}</strong><span>{text}</span></div><button className="whatsapp-outline-action">Setup</button></div>)}</div></WhatsAppPageFrame>;
+      return <WhatsAppPageFrame title="Basic Automations" subtitle="Set up Welcome, Out of Office and Delayed Response messages."><WhatsAppBasicAutomationsView /></WhatsAppPageFrame>;
     case "Custom Auto Reply":
-      return <WhatsAppPageFrame title="Custom Auto Replies" subtitle="Auto-reply to specific customer questions." action="Add New Custom Reply"><div className="whatsapp-info-banner"><strong>AI Intent Matching</strong> can route customer messages to the correct existing auto-reply or workflow.</div><WhatsAppTable columns={["Trigger", "Action type", "Action preview", "Conversations sent", "Created / Updated"]} /></WhatsAppPageFrame>;
+      return <WhatsAppCustomAutoRepliesPage />;
     case "Workflows":
       return <WhatsAppPageFrame title="Workflows" subtitle="Build multi-step WhatsApp chatbot flows." action="New Workflow"><div className="whatsapp-panel"><div className="whatsapp-workflow-banner"><strong>AI Intent Matching for your WhatsApp automations</strong><span>Understand customer messages and trigger the correct existing flow.</span></div></div><WhatsAppTable columns={["Trigger", "Action type", "Workflow name", "Conversation sent", "Created / Updated"]} rows={[["--", "Workflow", "Lead capture and follow-up", "0", "Today"], ["--", "Workflow", "Order processing and fulfillment", "0", "Today"], ["--", "Workflow", "Returns and refund management", "0", "Today"]]} /></WhatsAppPageFrame>;
     case "AI Intent Matching":
