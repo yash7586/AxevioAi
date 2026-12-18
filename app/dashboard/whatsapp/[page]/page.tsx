@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { WhatsAppPage } from "../../page";
+import { WhatsAppPage } from "../../dashboard-page";
 
 const pageBySlug: Record<string, string> = {
   account: "Account",

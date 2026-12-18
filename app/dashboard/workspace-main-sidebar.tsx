@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { dashboardRouteByLabel, navGroups, WorkspaceIcon } from "./page";
+import { dashboardRouteByLabel, navGroups, WorkspaceIcon } from "./dashboard-page";
 
 export default function WorkspaceMainSidebar({ active }: { active: "WhatsApp" | "Gmail" | "CRM" }) {
   const [collapsed, setCollapsed] = useState(true);

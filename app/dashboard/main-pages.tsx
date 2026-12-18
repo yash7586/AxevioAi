@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { navGroups, WorkspaceIcon, dashboardRouteByLabel } from "./page";
+import { navGroups, WorkspaceIcon, dashboardRouteByLabel } from "./dashboard-page";
 
 const pageDetails: Record<string, [string, string, string?]> = {
   Dashboard: ["Dashboard", "Your Axevio workspace at a glance.", undefined],

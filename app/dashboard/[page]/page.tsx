@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import { useParams } from "next/navigation";
 import { MainModulePage } from "../main-pages";
-import { dashboardRouteByLabel } from "../page";
+import { dashboardRouteByLabel } from "../dashboard-page";
 
 function MainModuleRoute() {
   const params = useParams<{ page: string }>();
