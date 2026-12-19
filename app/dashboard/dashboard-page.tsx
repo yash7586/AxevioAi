@@ -214,6 +214,7 @@ function WhatsAppSegmentBuilder({ onClose, onSaved, initial }: { onClose: () => 
   const [name, setName] = useState(initial?.name ?? "");
   const [filters, setFilters] = useState<SegmentFilter[]>(initial?.rules ?? (initial?.rule ? [{ field: "optedIn", mode: "has", value: "Yes" }, { field: "blocked", mode: "has", value: "No" }, { field: "tags", mode: initial.rule.mode, value: initial.rule.tag }] : []));
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
+  const [isMobileSheet, setIsMobileSheet] = useState(false);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const [filterMenuStyle, setFilterMenuStyle] = useState<React.CSSProperties>({});
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -255,6 +256,12 @@ function WhatsAppSegmentBuilder({ onClose, onSaved, initial }: { onClose: () => 
     document.body.style.width = "100%";
     return () => { document.body.style.overflow = previousBodyOverflow; document.documentElement.style.overflow = previousDocumentOverflow; document.body.style.position = previousBodyPosition; document.body.style.top = previousBodyTop; document.body.style.width = previousBodyWidth; window.scrollTo(0, scrollY); };
   }, [true]);
+  useEffect(() => {
+    const updateViewport = () => setIsMobileSheet(window.innerWidth <= 1200);
+    updateViewport();
+    window.addEventListener("resize", updateViewport);
+    return () => window.removeEventListener("resize", updateViewport);
+  }, []);
   const chooseField = (field: SegmentField) => { const option = filterOptions.find(([item]) => item === field); setDraftField(field); setDraftMode("has"); setDraftValue(""); setValueSearch(""); setValueMenuOpen(false); setFilterMenuOpen(false); };
   const editFilter = (index: number) => { const filter = filters[index]; setEditingIndex(index); setDraftField(filter.field); setDraftMode(filter.mode); setDraftValue(filter.value); setValueSearch(""); setValueMenuOpen(false); setFilterMenuOpen(false); };
   const saveFilter = () => {
@@ -285,7 +292,7 @@ function WhatsAppSegmentBuilder({ onClose, onSaved, initial }: { onClose: () => 
     try { const stored = JSON.parse(window.localStorage.getItem(segmentStorageKey) || "[]") as SavedSegment[]; window.localStorage.setItem(segmentStorageKey, JSON.stringify([...stored, segment])); } catch { /* keep the builder usable when storage is unavailable */ }
     onSaved(segment);
   };
-  return <section className={`whatsapp-segment-builder whatsapp-segment-builder-new${filterMenuOpen ? " is-filter-open" : ""}`} aria-label="Create segment">
+  return <section className={`whatsapp-segment-builder whatsapp-segment-builder-new${filterMenuOpen ? " is-filter-open" : ""}${isMobileSheet ? " is-mobile-sheet" : ""}`} aria-label="Create segment">
     <header><div><span className="whatsapp-segment-eyebrow">AUDIENCE SEGMENT</span><h2>Create New Segment</h2><p>Build a reusable audience from your WhatsApp contacts.</p></div><button type="button" className="whatsapp-segment-close" onClick={onClose} aria-label="Close segment builder">×</button></header>
     <label className="whatsapp-segment-name"><strong>Segment name</strong><input value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Hindi demo contacts" autoFocus /></label>
     <div className="whatsapp-segment-filter-area">
