@@ -17,7 +17,7 @@ export const dashboardRouteByLabel: Record<string, string> = { Dashboard: "home"
 
 export const whatsappNavGroups = [
   { label: "Conversations", items: [["inbox", "Inbox"], ["reports", "Chat Analytics"], ["assign", "Chat Assignment"]] },
-  { label: "Marketing", items: [["campaigns", "Campaigns"], ["segments", "Segments"], ["campaign-reports", "Campaign Reports"]] },
+  { label: "Marketing", items: [["campaigns", "Campaigns"], ["segments", "Segments"], ["contact-lists", "Lists"], ["campaign-reports", "Campaign Reports"]] },
   { label: "Automation", items: [["automations", "Basic Automations"], ["reply", "Custom Auto Reply"], ["workflows", "Workflows"], ["intent", "AI Intent Matching"], ["ai-agent", "WhatsApp AI Agent"]] },
   { label: "Utilities", items: [["forms", "WhatsApp Forms"], ["lists", "Interactive Lists"]] },
   { label: "Commerce", items: [["commerce-settings", "Commerce Settings"], ["catalog", "Catalog"], ["checkout", "Checkout Bot"], ["orders", "Order Panel"]] },
@@ -53,6 +53,7 @@ export function WorkspaceIcon({ name }: { name: WorkspaceIconName }) {
     assign: <><circle cx="9" cy="8" r="3" /><path d="M3 20c.5-3.5 2.5-5.5 6-5.5s5.5 2 6 5.5M17 8v6M14 11h6" /></>,
     campaigns: <><path d="M4 7h16M4 12h11M4 17h7" /><circle cx="18" cy="17" r="2" /></>,
     segments: <><path d="M4 5h16l-6 7v5l-4 2v-7z" /></>,
+    "contact-lists": <><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></>,
     "campaign-reports": <><path d="M5 20V10M12 20V5M19 20v-8" /><path d="M3 20h18" /></>,
     reply: <><path d="M5 6h14v10H9l-4 3z" /><path d="M8 10h8M8 13h5" /></>,
     workflows: <><circle cx="6" cy="6" r="2" /><circle cx="18" cy="12" r="2" /><circle cx="6" cy="18" r="2" /><path d="M8 6h4a4 4 0 0 1 4 4v0M16 14a4 4 0 0 1-4 4H8" /></>,
@@ -150,6 +151,7 @@ function WhatsAppEmptyState({ title, text, action, actionClassName = "", onActio
 
 type SegmentTagRule = { mode: "has" | "not has"; tag: string };
 type SavedSegment = { id: string; name: string; rule: SegmentTagRule; count: number };
+type SavedContactList = { id: string; name: string; description: string; contactIds: string[] };
 const segmentContacts = [
   { name: "Shreeji Enterprises", optedIn: true, blocked: false, tags: ["17_Oct_HindiDemo", "Customers"] },
   { name: "Asha Rao", optedIn: true, blocked: false, tags: ["Customers"] },
@@ -157,6 +159,33 @@ const segmentContacts = [
   { name: "Nandini D", optedIn: true, blocked: false, tags: [] },
 ];
 const segmentStorageKey = "axevio-whatsapp-segments";
+const contactListStorageKey = "axevio-contact-lists";
+
+function persistContactLists(lists: SavedContactList[]) {
+  try { window.localStorage.setItem(contactListStorageKey, JSON.stringify(lists)); } catch { /* keep the UI usable when storage is unavailable */ }
+}
+
+export function ContactDirectory() {
+  const [selected, setSelected] = useState<string[]>([]);
+  const [lists, setLists] = useState<SavedContactList[]>([]);
+  const [listName, setListName] = useState("");
+  const [listDescription, setListDescription] = useState("");
+  const [creating, setCreating] = useState(false);
+  useEffect(() => { try { setLists(JSON.parse(window.localStorage.getItem(contactListStorageKey) || "[]") as SavedContactList[]); } catch { setLists([]); } }, []);
+  const toggleContact = (name: string) => setSelected(current => current.includes(name) ? current.filter(item => item !== name) : [...current, name]);
+  const createList = () => {
+    const name = listName.trim();
+    if (!name || !selected.length) return;
+    const next = [...lists, { id: `${Date.now()}`, name, description: listDescription.trim(), contactIds: selected }];
+    setLists(next); persistContactLists(next); setListName(""); setListDescription(""); setSelected([]); setCreating(false);
+  };
+  return <div className="contacts-directory">
+    <div className="contacts-directory-heading"><div><span className="contacts-directory-eyebrow">CONTACT DIRECTORY</span><h2>Contacts</h2><p>Select contacts and organize them into reusable lists.</p></div><button type="button" className="main-module-primary" disabled={!selected.length} onClick={() => setCreating(true)}>＋ Create list <span>{selected.length ? `(${selected.length})` : ""}</span></button></div>
+    <div className="contacts-directory-table"><div className="contacts-directory-table-head"><span>Contact</span><span>Tags</span><span>Status</span></div>{segmentContacts.map(contact => <label className="contacts-directory-row" key={contact.name}><input type="checkbox" checked={selected.includes(contact.name)} onChange={() => toggleContact(contact.name)} /><span className="contacts-directory-avatar">{contact.name.slice(0, 1)}</span><strong>{contact.name}</strong><span>{contact.tags.length ? contact.tags.join(" · ") : "No tags"}</span><b>Opted in</b></label>)}</div>
+    {lists.length > 0 && <div className="contacts-directory-saved"><strong>Your lists</strong>{lists.map(list => <span key={list.id}>{list.name} · {list.contactIds.length} contacts</span>)}</div>}
+    {creating && <div className="contacts-list-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setCreating(false); }}><section className="contacts-list-modal" role="dialog" aria-modal="true" aria-label="Create contact list"><header><div><span>CONTACT LIST</span><h3>Create a new list</h3><p>{selected.length} selected contacts will be added.</p></div><button type="button" onClick={() => setCreating(false)} aria-label="Close">×</button></header><label><strong>List name</strong><input value={listName} onChange={event => setListName(event.target.value)} placeholder="e.g. Priority customers" autoFocus /></label><label><strong>Description <small>Optional</small></strong><textarea value={listDescription} onChange={event => setListDescription(event.target.value)} placeholder="What is this list for?" rows={3} /></label><footer><button type="button" onClick={() => setCreating(false)}>Cancel</button><button type="button" className="main-module-primary" disabled={!listName.trim()} onClick={createList}>Save list</button></footer></section></div>}
+  </div>;
+}
 
 function WhatsAppSegmentBuilder({ onClose, onSaved }: { onClose: () => void; onSaved: (segment: SavedSegment) => void }) {
   const tags = Array.from(new Set(segmentContacts.flatMap(contact => contact.tags))).sort();
@@ -196,6 +225,25 @@ function WhatsAppSegmentsView() {
 function WhatsAppSegmentsPage() {
   const [building, setBuilding] = useState(false);
   return <div className="whatsapp-segments-page"><WhatsAppPageFrame title="Segments" subtitle="Create and update audience segments." action="Create New Segment" actionClassName="whatsapp-campaign-new-button" onAction={() => setBuilding(true)}>{building ? <WhatsAppSegmentBuilder onClose={() => setBuilding(false)} onSaved={() => setBuilding(false)} /> : <WhatsAppSegmentsView />}</WhatsAppPageFrame></div>;
+}
+
+function WhatsAppContactListsPage() {
+  const [building, setBuilding] = useState(false);
+  const [lists, setLists] = useState<SavedContactList[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  useEffect(() => { try { setLists(JSON.parse(window.localStorage.getItem(contactListStorageKey) || "[]") as SavedContactList[]); } catch { setLists([]); } }, []);
+  const toggle = (contact: string) => setSelected(current => current.includes(contact) ? current.filter(item => item !== contact) : [...current, contact]);
+  const save = () => {
+    const trimmed = name.trim();
+    if (!trimmed || !selected.length) return;
+    const next = [...lists, { id: `${Date.now()}`, name: trimmed, description: description.trim(), contactIds: selected }];
+    setLists(next); persistContactLists(next); setBuilding(false); setName(""); setDescription(""); setSelected([]);
+  };
+  return <WhatsAppPageFrame title="Lists" subtitle="Create reusable contact lists for campaigns and follow-ups." action="Create New List" actionClassName="whatsapp-campaign-new-button" onAction={() => setBuilding(true)}>
+    {building ? <section className="whatsapp-contact-list-builder"><header><div><span className="whatsapp-segment-eyebrow">CONTACT LIST</span><h2>Create New List</h2><p>Choose contacts from your directory and keep them together for future outreach.</p></div><button type="button" className="whatsapp-segment-close" onClick={() => setBuilding(false)} aria-label="Close list builder">×</button></header><label className="whatsapp-segment-name"><strong>List name</strong><input value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Priority customers" autoFocus /></label><label className="whatsapp-list-description"><strong>Description <small>Optional</small></strong><textarea value={description} onChange={event => setDescription(event.target.value)} placeholder="What is this list for?" rows={2} /></label><div className="whatsapp-list-contact-picker"><div><strong>Select contacts</strong><span>{selected.length} selected</span></div>{segmentContacts.map(contact => <label key={contact.name}><input type="checkbox" checked={selected.includes(contact.name)} onChange={() => toggle(contact.name)} /><span className="whatsapp-list-contact-avatar">{contact.name.slice(0, 1)}</span><span><strong>{contact.name}</strong><small>{contact.tags.length ? contact.tags.join(" · ") : "No tags"}</small></span><b>{selected.includes(contact.name) ? "Selected" : "Add"}</b></label>)}</div><footer><button type="button" className="whatsapp-segment-cancel" onClick={() => setBuilding(false)}>Cancel</button><button type="button" className="whatsapp-segment-save" disabled={!name.trim() || !selected.length} onClick={save}>Save list</button></footer></section> : lists.length ? <div className="whatsapp-contact-lists"><div className="whatsapp-contact-lists-heading"><div><strong>Your contact lists</strong><span>{lists.length} saved</span></div><button type="button" className="whatsapp-campaign-new-button" onClick={() => setBuilding(true)}>＋ Create New List</button></div><div className="whatsapp-contact-lists-grid">{lists.map(list => <article key={list.id}><span className="whatsapp-contact-list-mark">☷</span><div><strong>{list.name}</strong><small>{list.description || "Contact list"}</small></div><b>{list.contactIds.length} contacts</b><p>{list.contactIds.join(" · ")}</p></article>)}</div></div> : <WhatsAppEmptyState title="No lists yet" text="Create a list from your contacts to reuse the same audience in campaigns and follow-ups." action="Create New List" actionClassName="whatsapp-campaign-new-button" onAction={() => setBuilding(true)} />}
+  </WhatsAppPageFrame>;
 }
 
 type CampaignReport = { id: string; generatedAt: string; generatedBy: string; email: string; status: "Ready" };
@@ -638,6 +686,8 @@ export function WhatsAppPage({ page }: { page: string }) {
       return <WhatsAppPageFrame title="Campaigns" subtitle="Create and manage WhatsApp broadcasts and trigger-based messages." hideHeading><WhatsAppCampaignsView /></WhatsAppPageFrame>;
     case "Segments":
       return <WhatsAppSegmentsPage />;
+    case "Lists":
+      return <WhatsAppContactListsPage />;
     case "Campaign Reports":
       return <WhatsAppCampaignReportsPage />;
     case "Basic Automations":
