@@ -335,7 +335,7 @@ function WhatsAppSegmentsView() {
 
 function WhatsAppSegmentsPage() {
   const [building, setBuilding] = useState(false);
-  return <div className="whatsapp-segments-page"><WhatsAppPageFrame title="Segments" subtitle="Create and update audience segments." action="Create New Segment" actionClassName="whatsapp-campaign-new-button" onAction={() => setBuilding(true)}>{building ? <WhatsAppSegmentBuilder onClose={() => setBuilding(false)} onSaved={() => setBuilding(false)} /> : <WhatsAppSegmentsView />}</WhatsAppPageFrame></div>;
+  return <div className={`whatsapp-segments-page${building ? " is-building" : ""}`}><WhatsAppPageFrame title="Segments" subtitle="Create and update audience segments." action="Create New Segment" actionClassName="whatsapp-campaign-new-button" onAction={() => setBuilding(true)}>{building ? <WhatsAppSegmentBuilder onClose={() => setBuilding(false)} onSaved={() => setBuilding(false)} /> : <WhatsAppSegmentsView />}</WhatsAppPageFrame></div>;
 }
 
 function WhatsAppContactListsPage() {
