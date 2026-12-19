@@ -402,6 +402,23 @@
 @media(max-width:1200px){.whatsapp-segment-builder-new{height:calc(100dvh - 32px)!important;max-height:calc(100dvh - 32px)!important;overflow:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
 /* The create-preview table owns its overflow; keep the form viewport-sized. */
 @media (max-width: 700px) {
+  /* Keep both segment states flush with the mobile viewport. */
+  .whatsapp-segments-page,
+  .whatsapp-segments-page .whatsapp-page-content {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .whatsapp-segments-page.is-building .whatsapp-segment-builder-new.is-mobile-sheet {
+    left: 0 !important;
+    right: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+
   .whatsapp-segments-page .whatsapp-segment-builder-new.is-mobile-sheet .whatsapp-segment-preview-table {
     box-sizing: border-box;
     width: calc(100% - 16px) !important;
@@ -418,5 +435,24 @@
     width: 620px !important;
     min-width: 620px !important;
     grid-template-columns: 220px 260px 84px !important;
+  }
+}
+
+/* The mobile workspace can be wider than 700px in device emulation. Keep the
+   segments route and the full-screen builder aligned in that range as well. */
+@media (max-width: 1200px) {
+  .whatsapp-segments-page,
+  .whatsapp-segments-page .whatsapp-page-content {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .whatsapp-segments-page.is-building .whatsapp-segment-builder-new.is-mobile-sheet {
+    inset: 0 !important;
+    width: auto !important;
+    max-width: none !important;
   }
 }

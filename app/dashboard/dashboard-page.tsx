@@ -5,6 +5,16 @@ import { useRouter } from "next/navigation";
 import WhatsAppAccountOverview from "./whatsapp/account-overview";
 import "./whatsapp/inbox-filters.css";
 
+function placeWhatsAppDropdown(menu: HTMLElement, button: HTMLButtonElement, width: number) {
+  const buttonRect = button.getBoundingClientRect();
+  const workspace = document.querySelector<HTMLElement>(".workspace-main.is-whatsapp-open");
+  const bounds = workspace?.getBoundingClientRect();
+  const minLeft = Math.max(8, (bounds?.left ?? 0) + 8);
+  const maxLeft = Math.max(minLeft, (bounds?.right ?? window.innerWidth) - width - 8);
+  menu.style.top = `${buttonRect.bottom + 6}px`;
+  menu.style.left = `${Math.min(Math.max(minLeft, buttonRect.left), maxLeft)}px`;
+}
+
 export const navGroups = [
   { label: "Overview", items: [["dashboard", "Dashboard"], ["today", "Today"]] },
   { label: "Engage", items: [["whatsapp", "WhatsApp"], ["gmail", "Gmail"], ["contacts", "Contacts"], ["accounts", "Companies"], ["crm", "CRM"], ["meetings", "Bookings"]] },
@@ -153,7 +163,7 @@ type SegmentTagRule = { mode: "has" | "not has"; tag: string };
 type SegmentField = "tags" | "createdDate" | "lastSeen" | "optedIn" | "blocked" | "segment" | "list" | "requested" | "intervened" | "leadStage" | "mauStatus" | "conversationStatus" | "name" | "mobileNumber" | "source" | "firstMessage" | "campaigns" | "closed" | "intervenedByAgent" | "city" | "state" | "last_product_purchased";
 type SegmentFilter = { field: SegmentField; mode: "has" | "not has"; value: string };
 type SavedSegment = { id: string; name: string; rule?: SegmentTagRule; rules?: SegmentFilter[]; count: number };
-type SavedContactList = { id: string; name: string; description: string; contactIds: string[] };
+type SavedContactList = { id: string; name: string; description: string; contactIds: string[]; contactCount?: number; source?: "contacts" | "csv" };
 const segmentContacts = [
   { name: "Shreeji Enterprises", optedIn: true, blocked: false, tags: ["17_Oct_HindiDemo", "Customers"] },
   { name: "Asha Rao", optedIn: true, blocked: false, tags: ["Customers"] },
@@ -167,25 +177,128 @@ function persistContactLists(lists: SavedContactList[]) {
   try { window.localStorage.setItem(contactListStorageKey, JSON.stringify(lists)); } catch { /* keep the UI usable when storage is unavailable */ }
 }
 
+const referenceContactRows = [
+  { name: "Asha Rao", mobile: "xxxxxxxx3390", tags: "Customers", source: "WhatsApp", leadStage: "Qualified", status: "Active", state: "Karnataka", intervenedBy: "Yash Raj", lastActive: "Today", createdAt: "18 Dec 2026", firstMessage: "Hi, I need pricing", incoming: "Yes", optedIn: "Yes", mauStatus: "Active", conversationStatus: "Open", interest: "High" },
+  { name: "Vikram S", mobile: "xxxxxxxx4172", tags: "17_Oct_HindiDemo", source: "Import", leadStage: "New", status: "Active", state: "Maharashtra", intervenedBy: "—", lastActive: "Yesterday", createdAt: "17 Dec 2026", firstMessage: "Can you share details?", incoming: "Yes", optedIn: "Yes", mauStatus: "Active", conversationStatus: "Open", interest: "Medium" },
+  { name: "Nandini D", mobile: "xxxxxxxx5628", tags: "Customers", source: "Campaign", leadStage: "Won", status: "Active", state: "Delhi", intervenedBy: "Meera S", lastActive: "16 Dec 2026", createdAt: "15 Dec 2026", firstMessage: "Thanks for the update", incoming: "No", optedIn: "Yes", mauStatus: "Active", conversationStatus: "Closed", interest: "Low" },
+] as const;
+
+function ColumnResizeIcon() {
+  return <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M6 7l-3 3 3 3M14 7l3 3-3 3" /></svg>;
+}
+
+function FilterIcon() {
+  return <svg className="contacts-reference-filter-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M2 3h16l-6 7v5l-4 2v-7z" /></svg>;
+}
+
+type ContactFilter = { field: string; label: string; mode: "has" | "not has"; value: string };
+const contactFilterOptions = [
+  ["name", "Name", ["Asha Rao", "Vikram S", "Nandini D"]],
+  ["mobile", "Mobile Number", ["Starts with", "Contains"]],
+  ["tags", "Tags", ["Customers", "17_Oct_HindiDemo"]],
+  ["source", "Source", ["WhatsApp", "Import", "Campaign"]],
+  ["leadStage", "Lead Stage", ["New", "Qualified", "Won"]],
+  ["status", "Status", ["Active", "Inactive"]],
+  ["state", "State", ["Karnataka", "Maharashtra", "Delhi"]],
+  ["incoming", "Incoming", ["Yes", "No"]],
+  ["optedIn", "Opted In", ["Yes", "No"]],
+  ["blocked", "Blocked", ["Yes", "No"]],
+  ["mauStatus", "MAU Status", ["Active", "Inactive"]],
+  ["conversationStatus", "WA Conversation Status", ["Open", "Closed"]],
+  ["interest", "$interest", ["High", "Medium", "Low"]],
+] as const;
+
 export function ContactDirectory() {
-  const [selected, setSelected] = useState<string[]>([]);
-  const [lists, setLists] = useState<SavedContactList[]>([]);
-  const [listName, setListName] = useState("");
-  const [listDescription, setListDescription] = useState("");
-  const [creating, setCreating] = useState(false);
-  useEffect(() => { try { setLists(JSON.parse(window.localStorage.getItem(contactListStorageKey) || "[]") as SavedContactList[]); } catch { setLists([]); } }, []);
-  const toggleContact = (name: string) => setSelected(current => current.includes(name) ? current.filter(item => item !== name) : [...current, name]);
-  const createList = () => {
-    const name = listName.trim();
-    if (!name || !selected.length) return;
-    const next = [...lists, { id: `${Date.now()}`, name, description: listDescription.trim(), contactIds: selected }];
-    setLists(next); persistContactLists(next); setListName(""); setListDescription(""); setSelected([]); setCreating(false);
+  const columns = ["Name", "Mobile Number", "Tags", "Source", "Lead Stage", "Status", "State", "Intervened By", "Last Active", "Created At", "First Message", "Incoming", "Opted In", "MAU Status", "WA Conversation Status", "$interest"];
+  const initialColumnWidths = [68, 120, 172, 112, 120, 140, 96, 106, 130, 134, 136, 142, 88, 88, 130, 168, 106];
+  const [columnWidths, setColumnWidths] = useState(initialColumnWidths);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterPickerOpen, setFilterPickerOpen] = useState(false);
+  const [contactFilters, setContactFilters] = useState<ContactFilter[]>([
+    { field: "optedIn", label: "Opted In", mode: "has", value: "Yes" },
+    { field: "blocked", label: "Blocked", mode: "has", value: "No" },
+  ]);
+  const [draftFilter, setDraftFilter] = useState<ContactFilter | null>(null);
+  const [filterSearch, setFilterSearch] = useState("");
+  const [filterValueOpen, setFilterValueOpen] = useState(false);
+  const contactsToolbarRef = useRef<HTMLDivElement>(null);
+  const [contactModalOpen, setContactModalOpen] = useState(false);
+  const [openContactMenu, setOpenContactMenu] = useState<"import" | "actions" | null>(null);
+  const gridTemplateColumns = columnWidths.map(width => `${width}px`).join(" ");
+  const tableWidth = columnWidths.reduce((total, width) => total + width, 0);
+  const selectedFilterOption = contactFilterOptions.find(([field]) => field === draftFilter?.field);
+  const filteredContactFilterOptions = contactFilterOptions.filter(([, label]) => label.toLowerCase().includes(filterSearch.toLowerCase()));
+  const startColumnResize = (event: React.PointerEvent, index: number) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const startWidth = columnWidths[index];
+    const move = (moveEvent: PointerEvent) => {
+      const nextWidth = Math.max(index === 0 ? 48 : 72, startWidth + moveEvent.clientX - startX);
+      setColumnWidths(current => current[index] === nextWidth ? current : current.map((width, currentIndex) => currentIndex === index ? nextWidth : width));
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop, { once: true });
   };
-  return <div className="contacts-directory">
-    <div className="contacts-directory-heading"><div><span className="contacts-directory-eyebrow">CONTACT DIRECTORY</span><h2>Contacts</h2><p>Select contacts and organize them into reusable lists.</p></div><button type="button" className="main-module-primary" disabled={!selected.length} onClick={() => setCreating(true)}>＋ Create list <span>{selected.length ? `(${selected.length})` : ""}</span></button></div>
-    <div className="contacts-directory-table"><div className="contacts-directory-table-head"><span>Contact</span><span>Tags</span><span>Status</span></div>{segmentContacts.map(contact => <label className="contacts-directory-row" key={contact.name}><input type="checkbox" checked={selected.includes(contact.name)} onChange={() => toggleContact(contact.name)} /><span className="contacts-directory-avatar">{contact.name.slice(0, 1)}</span><strong>{contact.name}</strong><span>{contact.tags.length ? contact.tags.join(" · ") : "No tags"}</span><b>Opted in</b></label>)}</div>
-    {lists.length > 0 && <div className="contacts-directory-saved"><strong>Your lists</strong>{lists.map(list => <span key={list.id}>{list.name} · {list.contactIds.length} contacts</span>)}</div>}
-    {creating && <div className="contacts-list-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setCreating(false); }}><section className="contacts-list-modal" role="dialog" aria-modal="true" aria-label="Create contact list"><header><div><span>CONTACT LIST</span><h3>Create a new list</h3><p>{selected.length} selected contacts will be added.</p></div><button type="button" onClick={() => setCreating(false)} aria-label="Close">×</button></header><label><strong>List name</strong><input value={listName} onChange={event => setListName(event.target.value)} placeholder="e.g. Priority customers" autoFocus /></label><label><strong>Description <small>Optional</small></strong><textarea value={listDescription} onChange={event => setListDescription(event.target.value)} placeholder="What is this list for?" rows={3} /></label><footer><button type="button" onClick={() => setCreating(false)}>Cancel</button><button type="button" className="main-module-primary" disabled={!listName.trim()} onClick={createList}>Save list</button></footer></section></div>}
+  const chooseContactFilter = (field: string, label: string, values: readonly string[]) => {
+    setDraftFilter({ field, label, mode: "has", value: values[0] });
+    setFilterPickerOpen(false);
+    setFilterValueOpen(false);
+    setFilterSearch("");
+  };
+  const saveContactFilter = () => {
+    if (!draftFilter?.value) return;
+    setContactFilters(current => [...current.filter(filter => filter.field !== draftFilter.field), draftFilter]);
+    setDraftFilter(null);
+    setFilterOpen(true);
+  };
+  const removeContactFilter = (field: string) => {
+    setContactFilters(current => current.filter(filter => filter.field !== field));
+    setDraftFilter(current => current?.field === field ? null : current);
+    setFilterValueOpen(false);
+  };
+  useEffect(() => {
+    const closeMenus = (event: PointerEvent) => {
+      if (!contactsToolbarRef.current?.contains(event.target as Node)) setOpenContactMenu(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setOpenContactMenu(null); setContactModalOpen(false); }
+    };
+    document.addEventListener("pointerdown", closeMenus);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => { document.removeEventListener("pointerdown", closeMenus); document.removeEventListener("keydown", closeOnEscape); };
+  }, []);
+  return <div className="contacts-directory contacts-directory-reference">
+    <div className="contacts-reference-toolbar" ref={contactsToolbarRef}>
+      <label className="contacts-reference-search"><span aria-hidden="true">⌕</span><input aria-label="Search contacts" placeholder="Search name or mobile number" /></label>
+      <div className="contacts-reference-filter-wrap">
+        <button type="button" className={`contacts-reference-filter${filterOpen ? " is-open" : ""}`} onClick={() => { setFilterOpen(open => !open); setFilterPickerOpen(false); }}><FilterIcon /> Filter</button>
+      </div>
+      <span className="contacts-reference-resize-hint">Drag column edges to resize</span>
+      <div className="contacts-reference-actions">
+        <button type="button" className="contacts-reference-muted" disabled>BROADCAST</button>
+        <button type="button" onClick={() => { setOpenContactMenu(null); setContactModalOpen(true); }}>＋ Add Contact</button>
+        <div className="contacts-reference-menu-wrap"><button type="button" aria-expanded={openContactMenu === "import"} onClick={() => setOpenContactMenu(menu => menu === "import" ? null : "import")}>Import <span>⌄</span></button>{openContactMenu === "import" && <div className="contacts-reference-action-menu"><button type="button">Import Contacts</button><button type="button">Import and Broadcast <b>NEW</b></button></div>}</div>
+        <div className="contacts-reference-menu-wrap"><button type="button" aria-expanded={openContactMenu === "actions"} onClick={() => setOpenContactMenu(menu => menu === "actions" ? null : "actions")}>Actions <span>⌄</span></button>{openContactMenu === "actions" && <div className="contacts-reference-action-menu contacts-reference-actions-menu"><button type="button">Export</button><button type="button">Export History</button><button type="button">Import History</button><button type="button" className="is-disabled">Add to List</button><button type="button" className="is-disabled">Manage Tags</button><button type="button" className="is-disabled">Block &amp; Opt</button><button type="button" className="is-disabled">Edit Contact</button></div>}</div>
+      </div>
+    </div>
+    {filterOpen && <div className="contacts-reference-filter-panel">
+      <div className="contacts-reference-filter-chip-row">{contactFilters.map((filter, index) => <span className="contacts-reference-filter-chip-group" key={filter.field}>{index > 0 && <em>and</em>}<span className="contacts-reference-filter-chip"><button type="button" className="contacts-reference-filter-chip-main" onClick={() => setDraftFilter(filter)}><span className={`contacts-reference-filter-chip-icon ${filter.field === "blocked" ? "is-blocked" : ""}`}>{filter.field === "blocked" ? "⊘" : "◉"}</span>{filter.label} {filter.mode} {filter.value}</button><button type="button" className="contacts-reference-filter-chip-remove" aria-label={`Remove ${filter.label} filter`} onClick={() => removeContactFilter(filter.field)}>×</button></span></span>)}</div>
+      <div className="contacts-reference-filter-panel-controls">
+        <div className="contacts-reference-add-filter-wrap"><button type="button" className="contacts-reference-add-filter" onClick={() => setFilterPickerOpen(open => !open)}>＋ Add filter</button>{filterPickerOpen && <div className="contacts-reference-filter-picker"><input value={filterSearch} onChange={event => setFilterSearch(event.target.value)} placeholder="Search fields..." autoFocus />{filteredContactFilterOptions.map(([field, label, values]) => <button type="button" key={field} onClick={() => chooseContactFilter(field, label, values)}>{label}</button>)}</div>}{draftFilter && selectedFilterOption && <div className="contacts-reference-filter-editor"><label><input type="radio" checked={draftFilter.mode === "has"} onChange={() => setDraftFilter(current => current ? { ...current, mode: "has" } : current)} /> has</label><label><input type="radio" checked={draftFilter.mode === "not has"} onChange={() => setDraftFilter(current => current ? { ...current, mode: "not has" } : current)} /> not has</label><div className="contacts-reference-filter-value-picker"><button type="button" className="contacts-reference-filter-value-trigger" onClick={() => setFilterValueOpen(open => !open)}>{draftFilter.value}<span>⌄</span></button>{filterValueOpen && <div className="contacts-reference-filter-value-menu">{selectedFilterOption[2].map(value => <button type="button" className={draftFilter.value === value ? "selected" : ""} key={value} onClick={() => { setDraftFilter(current => current ? { ...current, value } : current); setFilterValueOpen(false); }}>{value}{draftFilter.value === value && <span>✓</span>}</button>)}</div>}</div><button type="button" onClick={saveContactFilter}>Done</button></div>}</div>
+        <div className="contacts-reference-filter-actions"><button type="button" className="contacts-reference-apply-filter" onClick={() => setFilterOpen(false)}>Apply Filters</button><button type="button" className="contacts-reference-discard-filter" onClick={() => { setContactFilters([]); setDraftFilter(null); setFilterPickerOpen(false); setFilterOpen(false); }}>Discard</button></div>
+      </div>
+    </div>}
+    <div className="contacts-reference-table" role="table" aria-label="Contacts">
+      <div className="contacts-reference-head" role="row" style={{ gridTemplateColumns, width: tableWidth }}><span className="contacts-reference-check"><input type="checkbox" aria-label="Select all contacts" /><button type="button" className="contacts-reference-column-resizer" aria-label="Resize selection column" onPointerDown={event => startColumnResize(event, 0)}><ColumnResizeIcon /></button></span>{columns.map((column, index) => <span key={column}>{column}<button type="button" className="contacts-reference-column-resizer" aria-label={`Resize ${column} column`} onPointerDown={event => startColumnResize(event, index + 1)}><ColumnResizeIcon /></button></span>)}</div>
+      {referenceContactRows.map(contact => <div className="contacts-reference-data-row" role="row" key={contact.mobile} style={{ gridTemplateColumns, width: tableWidth }}><span><input type="checkbox" aria-label={`Select ${contact.name}`} /></span>{[contact.name, contact.mobile, contact.tags, contact.source, contact.leadStage, contact.status, contact.state, contact.intervenedBy, contact.lastActive, contact.createdAt, contact.firstMessage, contact.incoming, contact.optedIn, contact.mauStatus, contact.conversationStatus, contact.interest].map((value, index) => index === 0 ? <strong key={`${contact.mobile}-${index}`}>{value}</strong> : <span key={`${contact.mobile}-${index}`}>{value}</span>)}</div>)}
+    </div>
+    <div className="contacts-reference-pagination"><button type="button" aria-label="Previous page">‹</button><span>1-0 of 0</span><span>25 per page⌄</span><button type="button" aria-label="Next page">›</button></div>
+    {contactModalOpen && <div className="contacts-reference-modal-backdrop" role="presentation" onClick={() => setContactModalOpen(false)}><form className="contacts-reference-contact-modal" onSubmit={event => { event.preventDefault(); setContactModalOpen(false); }} onClick={event => event.stopPropagation()}><header><h2>Create Contact</h2><button type="button" aria-label="Close create contact" onClick={() => setContactModalOpen(false)}>×</button></header><div className="contacts-reference-contact-form"><div className="contacts-reference-contact-row"><label>Name <b>*</b></label><input placeholder="User Name" required /></div><div className="contacts-reference-contact-row"><label>Mobile Number <b>*</b></label><div className="contacts-reference-phone-fields"><select defaultValue="India"><option>India</option><option>United States</option><option>United Kingdom</option></select><input placeholder="WhatsApp Number" inputMode="numeric" required /></div></div><div className="contacts-reference-contact-row"><label>Tags</label><select defaultValue=""><option value="">Select Tags</option><option>Customers</option><option>17_Oct_HindiDemo</option></select></div><div className="contacts-reference-contact-row"><label>Source</label><input placeholder="Source" /></div><div className="contacts-reference-contact-row"><label>Add to List</label><select defaultValue=""><option value="">Select a list (optional)</option><option>Customers</option><option>Leads</option></select></div><h3>Attributes:</h3><div className="contacts-reference-contact-row"><label>interest</label><input placeholder="Enter Value" /></div></div><footer><button type="submit">Add Contact</button></footer></form></div>}
   </div>;
 }
 
@@ -346,22 +459,120 @@ function WhatsAppSegmentsPage() {
 }
 
 function WhatsAppContactListsPage() {
-  const [building, setBuilding] = useState(false);
-  const [lists, setLists] = useState<SavedContactList[]>([]);
+  const starterLists: SavedContactList[] = [
+    { id: "webinar", name: "Webinar registrations", description: "Updated Just now", contactIds: [], contactCount: 1150, source: "contacts" },
+    { id: "repeat", name: "Repeat customers", description: "Updated a month ago", contactIds: [], contactCount: 2140, source: "contacts" },
+    { id: "masterclass", name: "Masterclass Sep batch", description: "Updated a month ago", contactIds: [], contactCount: 980, source: "contacts" },
+    { id: "walkins", name: "Store walk-ins", description: "Updated a month ago", contactIds: [], contactCount: 412, source: "contacts" },
+    { id: "influencer", name: "Influencer leads", description: "Updated 2 months ago", contactIds: [], contactCount: 64, source: "contacts" },
+    { id: "sample", name: "Sample requests", description: "Updated 2 months ago", contactIds: [], contactCount: 233, source: "contacts" },
+  ];
+  const [lists, setLists] = useState<SavedContactList[]>(starterLists);
+  const [query, setQuery] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createMode, setCreateMode] = useState<"contacts" | "csv">("contacts");
+  const [selectedList, setSelectedList] = useState<SavedContactList | null>(null);
+  const [detailPage, setDetailPage] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
   const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  useEffect(() => { try { setLists(JSON.parse(window.localStorage.getItem(contactListStorageKey) || "[]") as SavedContactList[]); } catch { setLists([]); } }, []);
-  const toggle = (contact: string) => setSelected(current => current.includes(contact) ? current.filter(item => item !== contact) : [...current, contact]);
-  const save = () => {
+  const [file, setFile] = useState<File | null>(null);
+  const [csvCount, setCsvCount] = useState(0);
+  const [contactSearch, setContactSearch] = useState("");
+  const [listMenuOpen, setListMenuOpen] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<SavedContactList | null>(null);
+  useEffect(() => { try { const stored = window.localStorage.getItem(contactListStorageKey); if (stored) setLists(JSON.parse(stored) as SavedContactList[]); } catch { /* keep the preview usable */ } }, []);
+  const closeCreate = () => { setCreateOpen(false); setCreateMode("contacts"); setSelected([]); setName(""); setFile(null); setCsvCount(0); };
+  const chooseCsv = (nextFile: File | null) => { setFile(nextFile); if (!nextFile) return setCsvCount(0); const reader = new FileReader(); reader.onload = event => setCsvCount(Math.max(0, String(event.target?.result || "").trim().split(/\r?\n/).filter(Boolean).length - 1)); reader.readAsText(nextFile); };
+  const saveList = () => {
     const trimmed = name.trim();
-    if (!trimmed || !selected.length) return;
-    const next = [...lists, { id: `${Date.now()}`, name: trimmed, description: description.trim(), contactIds: selected }];
-    setLists(next); persistContactLists(next); setBuilding(false); setName(""); setDescription(""); setSelected([]);
+    const count = createMode === "csv" ? csvCount : selected.length;
+    if (!trimmed || (createMode === "csv" && !count)) return;
+    const next = [...lists, { id: `${Date.now()}`, name: trimmed, description: "Updated Just now", contactIds: selected, contactCount: count, source: createMode }];
+    setLists(next); persistContactLists(next); closeCreate();
   };
-  return <WhatsAppPageFrame title="Lists" subtitle="Create reusable contact lists for campaigns and follow-ups." action="Create New List" actionClassName="whatsapp-campaign-new-button" onAction={() => setBuilding(true)}>
-    {building ? <section className="whatsapp-contact-list-builder"><header><div><span className="whatsapp-segment-eyebrow">CONTACT LIST</span><h2>Create New List</h2><p>Choose contacts from your directory and keep them together for future outreach.</p></div><button type="button" className="whatsapp-segment-close" onClick={() => setBuilding(false)} aria-label="Close list builder">×</button></header><label className="whatsapp-segment-name"><strong>List name</strong><input value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Priority customers" autoFocus /></label><label className="whatsapp-list-description"><strong>Description <small>Optional</small></strong><textarea value={description} onChange={event => setDescription(event.target.value)} placeholder="What is this list for?" rows={2} /></label><div className="whatsapp-list-contact-picker"><div><strong>Select contacts</strong><span>{selected.length} selected</span></div>{segmentContacts.map(contact => <label key={contact.name}><input type="checkbox" checked={selected.includes(contact.name)} onChange={() => toggle(contact.name)} /><span className="whatsapp-list-contact-avatar">{contact.name.slice(0, 1)}</span><span><strong>{contact.name}</strong><small>{contact.tags.length ? contact.tags.join(" · ") : "No tags"}</small></span><b>{selected.includes(contact.name) ? "Selected" : "Add"}</b></label>)}</div><footer><button type="button" className="whatsapp-segment-cancel" onClick={() => setBuilding(false)}>Cancel</button><button type="button" className="whatsapp-segment-save" disabled={!name.trim() || !selected.length} onClick={save}>Save list</button></footer></section> : lists.length ? <div className="whatsapp-contact-lists"><div className="whatsapp-contact-lists-heading"><div><strong>Your contact lists</strong><span>{lists.length} saved</span></div><button type="button" className="whatsapp-campaign-new-button" onClick={() => setBuilding(true)}>＋ Create New List</button></div><div className="whatsapp-contact-lists-grid">{lists.map(list => <article key={list.id}><span className="whatsapp-contact-list-mark">☷</span><div><strong>{list.name}</strong><small>{list.description || "Contact list"}</small></div><b>{list.contactIds.length} contacts</b><p>{list.contactIds.join(" · ")}</p></article>)}</div></div> : <WhatsAppEmptyState title="No lists yet" text="Create a list from your contacts to reuse the same audience in campaigns and follow-ups." action="Create New List" actionClassName="whatsapp-campaign-new-button" onAction={() => setBuilding(true)} />}
-  </WhatsAppPageFrame>;
+  const removeList = () => {
+    if (!deleteTarget) return;
+    const next = lists.filter(list => list.id !== deleteTarget.id);
+    setLists(next); persistContactLists(next); setDeleteTarget(null); setListMenuOpen(null);
+  };
+  const filtered = lists.filter(list => list.name.toLowerCase().includes(query.toLowerCase()));
+  const detailContacts = referenceContactRows.filter(contact => contact.name.toLowerCase().includes(contactSearch.toLowerCase()));
+  if (selectedList) return <WhatsAppPageFrame title="Lists" subtitle="Manage the contacts in this list." hideHeading><div className="whatsapp-list-detail"><button type="button" className="whatsapp-list-back" onClick={() => { setSelectedList(null); setContactSearch(""); setDetailPage(1); }}>← Lists</button><div className="whatsapp-list-detail-heading"><div><h1>{selectedList.name}</h1><p>{selectedList.contactCount ?? selectedList.contactIds.length} contacts · {selectedList.description || "Updated just now"}</p></div><button type="button" className="whatsapp-list-detail-action">＋ Add Contact</button></div><div className="whatsapp-list-detail-toolbar"><label><span aria-hidden="true">⌕</span><input value={contactSearch} onChange={event => { setContactSearch(event.target.value); setDetailPage(1); }} placeholder="Search name or mobile number" /></label><button type="button">☷ <span>Filter</span></button></div><div className="whatsapp-list-detail-actions"><button type="button" disabled>Broadcast</button><button type="button">Run Ad⌄</button><button type="button">＋ Add Contact</button><button type="button">Import⌄</button><button type="button">Actions⌄</button></div><div className="whatsapp-list-contact-table"><div className="whatsapp-list-contact-head"><span><input type="checkbox" aria-label="Select all contacts" /></span>{["Name", "Mobile Number", "Tags", "Source", "Lead Stage", "Status", "State", "Intervened By", "Last Active", "Created At", "First Message", "Incoming", "Opted In", "MAU Status", "WA Conversation Status", "$interest"].map(column => <span key={column}>{column}</span>)}</div>{detailContacts.map(contact => <div className="whatsapp-list-contact-row" key={contact.mobile}><span><input type="checkbox" aria-label={`Select ${contact.name}`} /></span>{[contact.name, contact.mobile, contact.tags, contact.source, contact.leadStage, contact.status, contact.state, contact.intervenedBy, contact.lastActive, contact.createdAt, contact.firstMessage, contact.incoming, contact.optedIn, contact.mauStatus, contact.conversationStatus, contact.interest].map((value, index) => index === 0 ? <strong key={`${contact.mobile}-${index}`}>{value}</strong> : <span key={`${contact.mobile}-${index}`}>{value}</span>)}</div>)}</div><div className="whatsapp-list-pagination"><button type="button" onClick={() => setDetailPage(page => Math.max(1, page - 1))} disabled={detailPage === 1} aria-label="Previous page">‹</button><span>{detailContacts.length ? `${(detailPage - 1) * 25 + 1}-${Math.min(detailPage * 25, detailContacts.length)} of ${detailContacts.length}` : "1-0 of 0"}</span><span>25 per page⌄</span><button type="button" onClick={() => setDetailPage(page => page + 1)} disabled={(detailPage * 25) >= detailContacts.length} aria-label="Next page">›</button></div></div></WhatsAppPageFrame>;
+  return <WhatsAppPageFrame title="Lists" subtitle="Create reusable contact lists for campaigns and follow-ups." hideHeading><div className="whatsapp-contact-list-page"><div className="whatsapp-list-toolbar"><label><span aria-hidden="true">⌕</span><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search lists" /></label><div className="whatsapp-list-create-wrap"><button type="button" className="whatsapp-campaign-new-button" onClick={() => { setCreateMode("contacts"); setCreateOpen(true); }}>＋ Create list</button></div></div><div className="whatsapp-contact-list-items">{filtered.map(list => <article key={list.id} role="button" tabIndex={0} onClick={() => setSelectedList(list)} onKeyDown={event => { if (event.key === "Enter") setSelectedList(list); }}><span className="whatsapp-contact-list-mark"><WorkspaceIcon name="contact-lists" /></span><div><strong>{list.name}</strong><small>{list.contactCount ?? list.contactIds.length} contacts · {list.description || "Updated just now"}</small></div><button type="button" aria-label={`Actions for ${list.name}`} onClick={event => event.stopPropagation()}>⋮</button></article>)}</div>{!filtered.length && <div className="whatsapp-list-no-results">No lists match your search.</div>}</div>{createOpen && <div className="whatsapp-list-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeCreate(); }}><section className="whatsapp-list-create-modal" role="dialog" aria-modal="true" aria-label="Create list"><header><h2>Create list</h2><button type="button" onClick={closeCreate} aria-label="Close">×</button></header><div className="whatsapp-list-create-body"><div className="whatsapp-list-create-tabs"><button type="button" className={createMode === "contacts" ? "active" : ""} onClick={() => setCreateMode("contacts")}>From Contacts</button><button type="button" className={createMode === "csv" ? "active" : ""} onClick={() => setCreateMode("csv")}>From CSV</button></div><label><strong>List name</strong><input value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Repeat customers" autoFocus /></label>{createMode === "csv" && <label className="whatsapp-list-upload"><strong>Upload CSV</strong><input type="file" accept=".csv,text/csv" onChange={event => chooseCsv(event.target.files?.[0] || null)} />{file ? <span><b>CSV</b><span><strong>{file.name}</strong><small>{csvCount} contacts · {(file.size / 1024).toFixed(0)} KB</small></span><i>✓</i></span> : <span className="whatsapp-list-upload-empty">Choose a CSV file to import your contacts</span>}</label>}</div><footer><button type="button" onClick={closeCreate}>Cancel</button><button type="button" className="whatsapp-list-primary" disabled={!name.trim() || (createMode === "csv" && !csvCount)} onClick={saveList}>{createMode === "csv" ? "Create & import" : "Create & add contacts"}</button></footer></section></div>}</WhatsAppPageFrame>;
+}
+
+function WhatsAppContactListsWithDelete() {
+  const starterLists: SavedContactList[] = [
+    { id: "webinar", name: "Webinar registrations", description: "Updated Just now", contactIds: [], contactCount: 1150, source: "contacts" },
+    { id: "repeat", name: "Repeat customers", description: "Updated a month ago", contactIds: [], contactCount: 2140, source: "contacts" },
+    { id: "masterclass", name: "Masterclass Sep batch", description: "Updated a month ago", contactIds: [], contactCount: 980, source: "contacts" },
+    { id: "walkins", name: "Store walk-ins", description: "Updated a month ago", contactIds: [], contactCount: 412, source: "contacts" },
+    { id: "influencer", name: "Influencer leads", description: "Updated 2 months ago", contactIds: [], contactCount: 64, source: "contacts" },
+    { id: "sample", name: "Sample requests", description: "Updated 2 months ago", contactIds: [], contactCount: 233, source: "contacts" },
+  ];
+  const [lists, setLists] = useState<SavedContactList[]>(starterLists);
+  const [query, setQuery] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createMode, setCreateMode] = useState<"contacts" | "csv">("contacts");
+  const [name, setName] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [csvCount, setCsvCount] = useState(0);
+  const [listMenuOpen, setListMenuOpen] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<SavedContactList | null>(null);
+  const [selectedList, setSelectedList] = useState<SavedContactList | null>(null);
+  useEffect(() => { try { const stored = window.localStorage.getItem(contactListStorageKey); if (stored) setLists(JSON.parse(stored) as SavedContactList[]); } catch { /* keep preview usable */ } }, []);
+  const closeCreate = () => { setCreateOpen(false); setCreateMode("contacts"); setName(""); setFile(null); setCsvCount(0); };
+  const chooseCsv = (nextFile: File | null) => { setFile(nextFile); if (!nextFile) return setCsvCount(0); const reader = new FileReader(); reader.onload = event => setCsvCount(Math.max(0, String(event.target?.result || "").trim().split(/\r?\n/).filter(Boolean).length - 1)); reader.readAsText(nextFile); };
+  const saveList = () => { const trimmed = name.trim(); const count = createMode === "csv" ? csvCount : 0; if (!trimmed || (createMode === "csv" && !count)) return; const next = [...lists, { id: `${Date.now()}`, name: trimmed, description: "Updated Just now", contactIds: [], contactCount: count, source: createMode }]; setLists(next); persistContactLists(next); closeCreate(); };
+  const removeList = () => { if (!deleteTarget) return; const next = lists.filter(list => list.id !== deleteTarget.id); setLists(next); persistContactLists(next); setDeleteTarget(null); setListMenuOpen(null); };
+  const filtered = lists.filter(list => list.name.toLowerCase().includes(query.toLowerCase()));
+  useEffect(() => {
+    const openList = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (target.closest(".whatsapp-segment-row-menu")) return;
+      const card = target.closest(".whatsapp-contact-list-items article");
+      const listName = card?.querySelector("strong")?.textContent?.trim();
+      const list = listName ? lists.find(item => item.name === listName) : undefined;
+      if (list) setSelectedList(list);
+    };
+    document.addEventListener("click", openList);
+    return () => document.removeEventListener("click", openList);
+  }, [lists]);
+  useEffect(() => {
+    const removeMenus = () => document.querySelectorAll(".whatsapp-list-import-menu,.whatsapp-list-actions-menu").forEach(menu => menu.remove());
+    const handleDropdown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement;
+      const button = target.closest<HTMLButtonElement>(".whatsapp-list-detail-actions button");
+      if (!button) {
+        if (!target.closest(".whatsapp-list-import-menu,.whatsapp-list-actions-menu")) removeMenus();
+        return;
+      }
+      const label = button.textContent?.trim() || "";
+      if (!label.startsWith("Import") && !label.startsWith("Actions")) return;
+      event.stopPropagation();
+      const kind = label.startsWith("Actions") ? "actions" : "import";
+      const existing = document.querySelector<HTMLElement>(`.whatsapp-list-${kind}-menu`);
+      removeMenus();
+      if (existing) return;
+      const menu = document.createElement("div");
+      menu.className = kind === "actions" ? "whatsapp-list-actions-menu" : "whatsapp-list-import-menu";
+      const items = kind === "actions" ? ["Export", "Export History", "Import History", "Manage Tags", "Block & Opt", "Edit Contact"] : ["Import Contacts", "Import and Broadcast NEW"];
+      items.forEach(item => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.textContent = item;
+        if (item.endsWith(" NEW")) { option.textContent = "Import and Broadcast "; const badge = document.createElement("b"); badge.textContent = "NEW"; option.appendChild(badge); }
+        option.onclick = () => { if (kind === "import") { setCreateMode(item.startsWith("Import and") ? "csv" : "contacts"); setCreateOpen(true); } menu.remove(); };
+        menu.appendChild(option);
+      });
+      document.body.appendChild(menu);
+      placeWhatsAppDropdown(menu, button, kind === "actions" ? 228 : 198);
+    };
+    document.addEventListener("pointerdown", handleDropdown, true);
+    return () => { document.removeEventListener("pointerdown", handleDropdown, true); removeMenus(); };
+  }, []);
+  if (selectedList) return <WhatsAppPageFrame title="Lists" subtitle="Manage the contacts in this list." hideHeading><div className="whatsapp-list-detail"><button type="button" className="whatsapp-list-back" onClick={() => setSelectedList(null)}>← Lists</button><div className="whatsapp-list-detail-heading"><div><h1>{selectedList.name}</h1><p>{selectedList.contactCount ?? selectedList.contactIds.length} contacts · {selectedList.description || "Updated just now"}</p></div><button type="button" className="whatsapp-list-detail-action">＋ Add Contact</button></div><div className="whatsapp-list-detail-actions"><button type="button" disabled>Broadcast</button><button type="button">Run Ad⌄</button><button type="button">＋ Add Contact</button><button type="button">Import⌄</button><button type="button">Actions⌄</button></div><div className="whatsapp-list-contact-table"><div className="whatsapp-list-contact-head"><span><input type="checkbox" aria-label="Select all contacts" /></span><span>Name</span><span>Mobile Number</span><span>Tags</span><span>DOB</span></div>{segmentContacts.map((contact, index) => <div className="whatsapp-list-contact-row" key={contact.name}><span><input type="checkbox" aria-label={`Select ${contact.name}`} /></span><strong>{contact.name}</strong><span>xxxxxxxx{String(3390 + index * 782).slice(-4)}</span><em className={contact.tags[0] === "Customers" ? "customer" : "lead"}>{contact.tags[0] || "webinar"}</em><span>{index % 3 === 0 ? "12/03/1994" : "—"}</span></div>)}</div></div></WhatsAppPageFrame>;
+  return <WhatsAppPageFrame title="Lists" subtitle="Create reusable contact lists for campaigns and follow-ups." hideHeading><div className="whatsapp-contact-list-page"><div className="whatsapp-list-toolbar"><label><span aria-hidden="true">⌕</span><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search lists" /></label><div className="whatsapp-list-create-wrap"><button type="button" className="whatsapp-campaign-new-button" onClick={() => { setCreateMode("contacts"); setCreateOpen(true); }}>＋ Create list</button></div></div><div className="whatsapp-contact-list-items">{filtered.map(list => <article key={list.id} role="button" tabIndex={0} onClick={() => setListMenuOpen(null)}><span className="whatsapp-contact-list-mark"><WorkspaceIcon name="contact-lists" /></span><div><strong>{list.name}</strong><small>{list.contactCount ?? list.contactIds.length} contacts · {list.description || "Updated just now"}</small></div><div className="whatsapp-segment-row-menu"><button type="button" aria-label={`Actions for ${list.name}`} onClick={event => { event.stopPropagation(); setListMenuOpen(listMenuOpen === list.id ? null : list.id); }}>⋮</button>{listMenuOpen === list.id && <div className="whatsapp-segment-row-menu-popover"><button type="button" onClick={event => { event.stopPropagation(); setDeleteTarget(list); setListMenuOpen(null); }}>Delete list</button></div>}</div></article>)}</div>{!filtered.length && <div className="whatsapp-list-no-results">No lists match your search.</div>}</div>{deleteTarget && <div className="whatsapp-segment-confirm-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setDeleteTarget(null); }}><section className="whatsapp-segment-confirm-dialog" role="alertdialog" aria-modal="true" aria-label="Confirm list deletion"><span className="whatsapp-segment-confirm-icon">!</span><h2>Delete list?</h2><p>“{deleteTarget.name}” will be removed permanently from this workspace.</p><div><button type="button" onClick={() => setDeleteTarget(null)}>Cancel</button><button type="button" className="danger" onClick={removeList}>Delete list</button></div></section></div>}{createOpen && <div className="whatsapp-list-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeCreate(); }}><section className="whatsapp-list-create-modal" role="dialog" aria-modal="true" aria-label="Create list"><header><h2>Create list</h2><button type="button" onClick={closeCreate} aria-label="Close">×</button></header><div className="whatsapp-list-create-body"><div className="whatsapp-list-create-tabs"><button type="button" className={createMode === "contacts" ? "active" : ""} onClick={() => setCreateMode("contacts")}>From Contacts</button><button type="button" className={createMode === "csv" ? "active" : ""} onClick={() => setCreateMode("csv")}>From CSV</button></div><label><strong>List name</strong><input value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Repeat customers" autoFocus /></label>{createMode === "csv" && <label className="whatsapp-list-upload"><strong>Upload CSV</strong><input type="file" accept=".csv,text/csv" onChange={event => chooseCsv(event.target.files?.[0] || null)} />{file ? <span><b>CSV</b><span><strong>{file.name}</strong><small>{csvCount} contacts · {(file.size / 1024).toFixed(0)} KB</small></span><i>✓</i></span> : <span className="whatsapp-list-upload-empty">Choose a CSV file to import your contacts</span>}</label>}</div><footer><button type="button" onClick={closeCreate}>Cancel</button><button type="button" className="whatsapp-list-primary" disabled={!name.trim() || (createMode === "csv" && !csvCount)} onClick={saveList}>{createMode === "csv" ? "Create & import" : "Create & add contacts"}</button></footer></section></div>}</WhatsAppPageFrame>;
 }
 
 type CampaignReport = { id: string; generatedAt: string; generatedBy: string; email: string; status: "Ready" };
@@ -716,6 +927,44 @@ function WhatsAppCustomAutoRepliesPage() {
   </WhatsAppPageFrame>;
 }
 
+function IntentGlyph({ name }: { name: "matches" | "wallet" | "target" | "failed" | "mapping" | "order" | "refund" | "cancel" | "context" | "layers" | "language" | "shield" | "help" | "test" | "activity" | "check" | "info" | "warning" }) {
+  const common = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  const icons: Record<string, React.ReactNode> = {
+    matches: <><path d="M4 13a8 8 0 1 0 3-6" /><path d="M4 5v5h5" /><path d="m8 13 2 2 5-5" /></>, wallet: <><path d="M4 7h15a2 2 0 0 1 2 2v9H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14" /><path d="M16 13h5" /><circle cx="16" cy="13" r=".5" fill="currentColor" /></>, target: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><path d="m17 7 3-3M17 4h3v3" /></>, failed: <><path d="M12 3v11" /><path d="M7 9 12 14l5-5" /><path d="M5 20h14" /></>, mapping: <><circle cx="5" cy="5" r="2" /><circle cx="19" cy="12" r="2" /><circle cx="5" cy="19" r="2" /><path d="M7 5h4a4 4 0 0 1 4 4v1M17 14a4 4 0 0 1-4 4H7" /></>, order: <><path d="M3 4h2l2 11h10l2-8H6" /><circle cx="9" cy="19" r="1" /><circle cx="17" cy="19" r="1" /></>, refund: <><path d="M5 8h10a4 4 0 1 1 0 8H7" /><path d="m8 5-3 3 3 3" /></>, cancel: <><circle cx="12" cy="12" r="8" /><path d="m9 9 6 6M15 9l-6 6" /></>, context: <><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></>, layers: <><path d="m4 8 8-4 8 4-8 4-8-4Z" /><path d="m4 12 8 4 8-4M4 16l8 4 8-4" /></>, language: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></>, shield: <><path d="m12 3 7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3Z" /><path d="m9 12 2 2 4-4" /></>, help: <><circle cx="12" cy="12" r="9" /><path d="M9.7 9a2.4 2.4 0 1 1 4 1.8c-1 .7-1.7 1.1-1.7 2.7M12 17h.01" /></>, test: <><path d="M9 3h6M10 3v5l-5 10a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3L14 8V3" /><path d="M8 15h8" /></>, activity: <><path d="M3 12h4l2-5 4 10 2-5h6" /></>, check: <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>, info: <><circle cx="12" cy="12" r="9" /><path d="M12 10v6M12 7h.01" /></>, warning: <><path d="m12 4 9 16H3L12 4Z" /><path d="M12 9v5M12 17h.01" /></>,
+  };
+  return <svg className="wa-intent-glyph" {...common}>{icons[name]}</svg>;
+}
+
+function WhatsAppIntentMatchingPage() {
+  const [useContext, setUseContext] = useState(true);
+  const [multiIntent, setMultiIntent] = useState(true);
+  const [language, setLanguage] = useState("All Languages");
+  const [threshold, setThreshold] = useState("70%");
+  const [fallback, setFallback] = useState("Ask Customer");
+  const [testMessage, setTestMessage] = useState("Mera order abhi tak deliver nahi hua hai.");
+  const [tested, setTested] = useState(false);
+  useEffect(() => {
+    const chip = document.querySelector<HTMLElement>(".wa-intent-live-chip");
+    if (!chip) return;
+    chip.setAttribute("role", "button");
+    chip.setAttribute("tabindex", "0");
+    chip.setAttribute("aria-pressed", "true");
+    const toggle = () => {
+      const enabled = chip.getAttribute("aria-pressed") !== "true";
+      chip.setAttribute("aria-pressed", String(enabled));
+      chip.classList.toggle("is-disabled", !enabled);
+      const text = chip.lastChild;
+      if (text?.nodeType === Node.TEXT_NODE) text.nodeValue = enabled ? " Active" : " Disabled";
+    };
+    chip.addEventListener("click", toggle);
+    chip.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(); } });
+    return () => chip.removeEventListener("click", toggle);
+  }, []);
+  const mappings = [["Order Tracking", "Where is my order?, When will it arrive?", "Order Tracking Workflow", "green"], ["Refund Request", "I want a refund, Return my money", "Refund Workflow", "mint"], ["Cancel Order", "Cancel my order, Stop order", "Cancellation Workflow", "deep"]];
+  const toggle = (value: boolean, setValue: (next: boolean) => void) => <button type="button" className={`wa-intent-switch ${value ? "on" : ""}`} onClick={() => setValue(!value)} aria-pressed={value}><i /></button>;
+  return <WhatsAppPageFrame title="AI Intent Matching" subtitle="Get AI to select the right reply for customers." hideHeading><div className="wa-intent-match-page"><header className="wa-intent-match-header"><div><span className="wa-intent-match-eyebrow">AUTOMATION INTELLIGENCE</span><h1>AI Intent Matching</h1><p>Map customer intents to the right workflows and keep every response on-brand.</p></div><div className="wa-intent-match-header-actions"><button type="button" className="wa-intent-live-chip" aria-label="Toggle AI intent matching"><i /> Active</button></div></header><section className="wa-intent-metrics">{[["matches", "1,250", "Successful Matches", "+12%"], ["wallet", "₹250.00", "Total Deduction", "+18%"], ["target", "94.2%", "Accuracy Rate", "+2%"], ["failed", "89", "Failed Matches", "-3%"]].map(([icon, value, label, trend]) => <article key={label}><span className="wa-intent-metric-icon"><IntentGlyph name={icon as "matches" | "wallet" | "target" | "failed"} /></span><div><strong>{value}</strong><small>{label}</small></div><b className={trend.startsWith("-") ? "down" : ""}>{trend}</b></article>)}</section><div className="wa-intent-match-grid"><div className="wa-intent-match-main"><section className="wa-intent-panel wa-intent-mappings"><header><div><h2><IntentGlyph name="mapping" /> Intent → Workflow Mapping</h2><p>Map customer intents to the right workflows using AI.</p></div><span className="wa-intent-count"><i /> 3 Active</span></header><div className="wa-intent-mapping-list">{mappings.map(([title, examples, workflow, tone]) => <article key={title}><span className={`wa-intent-row-icon ${tone}`}><IntentGlyph name={title === "Order Tracking" ? "order" : title === "Refund Request" ? "refund" : "cancel"} /></span><div className="wa-intent-row-copy"><strong>{title}</strong><small>Examples: {examples}</small></div><b className="wa-intent-arrow">→</b><span className={`wa-intent-workflow-pill ${tone}`}><IntentGlyph name="mapping" /> {workflow}</span><em>Active</em><button type="button" className="wa-intent-row-menu" aria-label={`Actions for ${title}`}>⋮</button></article>)}</div></section><section className="wa-intent-panel wa-intent-test"><header><div><h2><IntentGlyph name="test" /> Test Your AI Intent</h2><p>Try a customer message and see what intent is detected.</p></div><span className="wa-intent-test-mark"><IntentGlyph name="activity" /></span></header><label><input value={testMessage} maxLength={500} onChange={event => { setTestMessage(event.target.value); setTested(false); }} /><small>{testMessage.length}/500</small></label><button type="button" className="wa-intent-run-button" onClick={() => setTested(true)}><IntentGlyph name="target" /> Run Test</button>{tested && <div className="wa-intent-test-result"><div><span>{testMessage}</span><small>3:25 PM　✓✓</small></div><b>→</b><div><strong><IntentGlyph name="check" /> 96% Confidence</strong><h3>Order Tracking</h3><span>→　Order Tracking Workflow</span></div><div className="wa-intent-auto"><strong><IntentGlyph name="check" /> Auto-Execute</strong><small>(Needs Order ID)</small></div></div>}</section></div><aside className="wa-intent-match-side"><section className="wa-intent-panel wa-intent-intelligence"><header><span className="wa-intent-side-icon"><IntentGlyph name="target" /></span><div><h2><IntentGlyph name="target" /> Matching Intelligence</h2><p>Configure how AI understands and matches intents.</p></div></header><div className="wa-intent-setting"><span><IntentGlyph name="context" /></span><div><strong>Use Conversation Context</strong><small>Consider previous messages</small></div>{toggle(useContext, setUseContext)}</div><div className="wa-intent-setting"><span><IntentGlyph name="layers" /></span><div><strong>Multi-Intent Detection</strong><small>Identify multiple requests</small></div>{toggle(multiIntent, setMultiIntent)}</div><label className="wa-intent-setting wa-intent-select-setting"><span><IntentGlyph name="language" /></span><div><strong>Language Support</strong><small>English, Hindi & Hinglish</small></div><select value={language} onChange={event => setLanguage(event.target.value)}><option>All Languages</option><option>English</option><option>Hindi</option><option>Hinglish</option></select></label><label className="wa-intent-setting wa-intent-select-setting"><span><IntentGlyph name="shield" /></span><div><strong>Confidence Threshold</strong><small>Minimum confidence to auto-execute</small></div><select value={threshold} onChange={event => setThreshold(event.target.value)}><option>70%</option><option>80%</option><option>90%</option></select></label><label className="wa-intent-setting wa-intent-select-setting"><span><IntentGlyph name="help" /></span><div><strong>Fallback Action</strong><small>When intent is unclear</small></div><select value={fallback} onChange={event => setFallback(event.target.value)}><option>Ask Customer</option><option>Route to Agent</option><option>Do Nothing</option></select></label></section><section className="wa-intent-panel wa-intent-activity"><header><div><h2><IntentGlyph name="activity" /> Recent Activity</h2></div><button type="button">View All　→</button></header>{[["check", "Order Tracking matched for “Mera order kahan hai?”", "2 min ago · 98% confidence", "Executed", "success"], ["info", "Refund intent detected for “Mujhe refund chahiye”", "5 min ago · 92% confidence", "Matched", "info"], ["warning", "Low confidence for “Hello”", "8 min ago · 67% confidence", "Asked", "warning"]].map(([icon, title, meta, status, tone]) => <div className="wa-intent-activity-row" key={title}><span className={`wa-intent-activity-icon ${tone}`}><IntentGlyph name={icon as "check" | "info" | "warning"} /></span><div><strong>{title}</strong><small>{meta}</small></div><b className={tone}>{status}</b></div>)}</section></aside></div></div></WhatsAppPageFrame>;
+}
+
 function WhatsAppCampaignsView() {
   const tabs = ["One Time Campaigns", "Ongoing Campaigns", "API Campaigns"] as const;
   const filters = {
@@ -769,6 +1018,130 @@ export function WhatsAppPage({ page }: { page: string }) {
   const [sampleChatOpen, setSampleChatOpen] = useState(true);
   const [sampleProfileOpen, setSampleProfileOpen] = useState(false);
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
+  useEffect(() => {
+    if (page === "Lists") return;
+    const closeMenu = () => document.querySelector(".whatsapp-list-import-menu")?.remove();
+    const handleImportClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      const button = target.closest<HTMLButtonElement>("button");
+      if (!button || !button.textContent?.trim().startsWith("Import")) return;
+      event.stopPropagation();
+      closeMenu();
+      const menu = document.createElement("div");
+      menu.className = "whatsapp-list-import-menu";
+      const contacts = document.createElement("button");
+      contacts.type = "button";
+      contacts.textContent = "Import Contacts";
+      const broadcast = document.createElement("button");
+      broadcast.type = "button";
+      broadcast.append("Import and Broadcast ");
+      const badge = document.createElement("b");
+      badge.textContent = "NEW";
+      broadcast.appendChild(badge);
+      contacts.onclick = closeMenu;
+      broadcast.onclick = closeMenu;
+      menu.append(contacts, broadcast);
+      document.body.appendChild(menu);
+      placeWhatsAppDropdown(menu, button, 198);
+    };
+    document.addEventListener("pointerdown", handleImportClick, true);
+    return () => { document.removeEventListener("pointerdown", handleImportClick, true); closeMenu(); };
+  }, []);
+  useEffect(() => {
+    if (page === "Lists") return;
+    const closeMenu = () => document.querySelector(".whatsapp-list-actions-menu")?.remove();
+    const handleActionsClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      const button = target.closest<HTMLButtonElement>("button");
+      if (!button || !button.textContent?.trim().startsWith("Actions")) return;
+      event.stopPropagation();
+      closeMenu();
+      const menu = document.createElement("div");
+      menu.className = "whatsapp-list-actions-menu";
+      menu.dataset.trigger = "actions";
+      ["Export", "Export History", "Import History", "Manage Tags", "Block & Opt", "Edit Contact"].forEach(label => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.textContent = label;
+        option.onclick = closeMenu;
+        menu.appendChild(option);
+      });
+      document.body.appendChild(menu);
+      placeWhatsAppDropdown(menu, button, 228);
+    };
+    document.addEventListener("pointerdown", handleActionsClick, true);
+    return () => { document.removeEventListener("pointerdown", handleActionsClick, true); closeMenu(); };
+  }, []);
+  useEffect(() => {
+    if (page === "Lists") return;
+    const button = Array.from(document.querySelectorAll<HTMLButtonElement>(".whatsapp-list-detail-actions button")).find(item => item.textContent?.trim().startsWith("Actions"));
+    if (!button) return;
+    const openMenu = (event: MouseEvent) => {
+      event.stopPropagation();
+      document.querySelector(".whatsapp-list-actions-menu")?.remove();
+      const menu = document.createElement("div");
+      menu.className = "whatsapp-list-actions-menu";
+      ["Export", "Export History", "Import History", "Manage Tags", "Block & Opt", "Edit Contact"].forEach(label => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.textContent = label;
+        option.onclick = () => menu.remove();
+        menu.appendChild(option);
+      });
+      document.body.appendChild(menu);
+      placeWhatsAppDropdown(menu, button, 228);
+    };
+    button.addEventListener("click", openMenu);
+    return () => button.removeEventListener("click", openMenu);
+  }, []);
+  useEffect(() => {
+    if (page === "Lists") return;
+    const wireButtons = () => {
+      document.querySelectorAll<HTMLButtonElement>(".whatsapp-list-detail-actions button").forEach(button => {
+        if (button.dataset.axevioDropdownWired) return;
+        const label = button.textContent?.trim() || "";
+        if (!label.startsWith("Actions") && !label.startsWith("Import")) return;
+        button.dataset.axevioDropdownWired = "true";
+        button.addEventListener("click", event => {
+          event.stopPropagation();
+          document.querySelectorAll(".whatsapp-list-actions-menu,.whatsapp-list-import-menu").forEach(menu => menu.remove());
+          const isActions = label.startsWith("Actions");
+          const menu = document.createElement("div");
+          menu.className = isActions ? "whatsapp-list-actions-menu" : "whatsapp-list-import-menu";
+          menu.dataset.trigger = isActions ? "actions" : "import";
+          const items = isActions ? ["Export", "Export History", "Import History", "Manage Tags", "Block & Opt", "Edit Contact"] : ["Import Contacts", "Import and Broadcast NEW"];
+          items.forEach(item => {
+            const option = document.createElement("button");
+            option.type = "button";
+            option.textContent = item;
+            if (item.endsWith(" NEW")) { option.textContent = "Import and Broadcast "; const badge = document.createElement("b"); badge.textContent = "NEW"; option.appendChild(badge); }
+            option.onclick = () => menu.remove();
+            menu.appendChild(option);
+          });
+          const trigger = isActions ? "actions" : "import";
+          const existing = document.querySelector<HTMLElement>(`.whatsapp-list-${trigger}-menu`);
+          if (existing) { existing.remove(); return; }
+          document.body.appendChild(menu);
+          const width = isActions ? 228 : 198;
+          placeWhatsAppDropdown(menu, button, width);
+        });
+      });
+    };
+    wireButtons();
+    const observer = new MutationObserver(wireButtons);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (page === "Lists") return;
+    const closeOutside = (event: PointerEvent) => {
+      const target = event.target as HTMLElement;
+      if (target.closest(".whatsapp-list-actions-menu,.whatsapp-list-import-menu,.whatsapp-list-detail-actions button")) return;
+      document.querySelectorAll(".whatsapp-list-actions-menu,.whatsapp-list-import-menu").forEach(menu => menu.remove());
+    };
+    document.addEventListener("pointerdown", closeOutside, true);
+    return () => document.removeEventListener("pointerdown", closeOutside, true);
+  }, []);
   switch (page) {
     case "Account":
       return <WhatsAppAccountOverview />;
@@ -805,7 +1178,7 @@ export function WhatsAppPage({ page }: { page: string }) {
     case "Segments":
       return <WhatsAppSegmentsPage />;
     case "Lists":
-      return <WhatsAppContactListsPage />;
+      return <WhatsAppContactListsWithDelete />;
     case "Campaign Reports":
       return <WhatsAppCampaignReportsPage />;
     case "Basic Automations":
@@ -815,7 +1188,7 @@ export function WhatsAppPage({ page }: { page: string }) {
     case "Workflows":
       return <WhatsAppPageFrame title="Workflows" subtitle="Build multi-step WhatsApp chatbot flows." action="New Workflow"><div className="whatsapp-panel"><div className="whatsapp-workflow-banner"><strong>AI Intent Matching for your WhatsApp automations</strong><span>Understand customer messages and trigger the correct existing flow.</span></div></div><WhatsAppTable columns={["Trigger", "Action type", "Workflow name", "Conversation sent", "Created / Updated"]} rows={[["--", "Workflow", "Lead capture and follow-up", "0", "Today"], ["--", "Workflow", "Order processing and fulfillment", "0", "Today"], ["--", "Workflow", "Returns and refund management", "0", "Today"]]} /></WhatsAppPageFrame>;
     case "AI Intent Matching":
-      return <WhatsAppPageFrame title="AI Intent Matching" subtitle="Get AI to select the right reply for customers." action="Enable AI Intent Match"><div className="whatsapp-intent-layout"><div className="whatsapp-intent-visual"><div className="whatsapp-message-card"><small>Customer Message</small><strong>Where is my order and when will it arrive?</strong></div><div className="whatsapp-message-card whatsapp-message-success"><small>Workflow Triggered</small><strong>Order Tracking Workflow</strong></div></div><div className="whatsapp-intent-points">{[["Understands messages", "Works even when keywords do not match."], ["Triggers the right automation", "Fires the correct auto-reply or workflow."], ["Zero setup required", "Works with flows you already built."]].map(([title, text]) => <div key={title}><b>✓</b><span><strong>{title}</strong>{text}</span></div>)}</div></div><div className="whatsapp-pricing-note">₹0.2 per successful intent match will be deducted from the wallet.</div></WhatsAppPageFrame>;
+      return <WhatsAppIntentMatchingPage />;
     case "WhatsApp AI Agent":
       return <WhatsAppPageFrame title="Build your AI Agents" subtitle="Train AI agents to handle conversations, answer questions and qualify leads."><div className="whatsapp-ai-grid">{[["AI Leads Agent", "Identify and qualify potential customers.", "Website URL · Documents · Lead fields"], ["AI Support Agent", "Answer support questions using your knowledge sources.", "Website URL · Documents"], ["AI Sales Agent", "Guide customers through their buying journey.", "Website URL · Documents · Meta Catalog"]].map(([title, text, resources]) => <div className="whatsapp-ai-card" key={title}><span className="whatsapp-ai-mark">✦</span><h2>{title}</h2><p>{text}</p><small>TRAINING RESOURCES</small><strong>{resources}</strong><button className="whatsapp-outline-action">Configure Agent</button></div>)}</div><div className="whatsapp-info-banner"><strong>Works alongside existing workflows.</strong> Existing automations always take priority.</div></WhatsAppPageFrame>;
     case "WhatsApp Forms":
