@@ -150,7 +150,7 @@ function WhatsAppEmptyState({ title, text, action, actionClassName = "", onActio
 }
 
 type SegmentTagRule = { mode: "has" | "not has"; tag: string };
-type SegmentField = "tags" | "createdDate" | "optedIn" | "blocked" | "segment" | "list" | "city" | "state" | "last_product_purchased";
+type SegmentField = "tags" | "createdDate" | "lastSeen" | "optedIn" | "blocked" | "segment" | "list" | "requested" | "intervened" | "leadStage" | "mauStatus" | "conversationStatus" | "name" | "mobileNumber" | "source" | "firstMessage" | "campaigns" | "closed" | "intervenedByAgent" | "city" | "state" | "last_product_purchased";
 type SegmentFilter = { field: SegmentField; mode: "has" | "not has"; value: string };
 type SavedSegment = { id: string; name: string; rule?: SegmentTagRule; rules?: SegmentFilter[]; count: number };
 type SavedContactList = { id: string; name: string; description: string; contactIds: string[] };
@@ -189,11 +189,27 @@ export function ContactDirectory() {
   </div>;
 }
 
+function SegmentFilterIcon({ field }: { field: SegmentField }) {
+  const common = { className: "whatsapp-segment-filter-option-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  if (field === "tags") return <svg {...common}><path d="m20 13-7 7a2 2 0 0 1-3 0l-7-7V4h9l8 8a1 1 0 0 1 0 1Z" /><circle cx="8" cy="8" r="1" /></svg>;
+  if (field === "createdDate" || field === "lastSeen") return <svg {...common}><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16M8 14h.1M12 14h.1M16 14h.1" /></svg>;
+  if (field === "optedIn") return <svg {...common}><rect x="7" y="3" width="10" height="18" rx="2" /><path d="M10 18h4" /></svg>;
+  if (field === "blocked") return <svg {...common}><circle cx="12" cy="12" r="8" /><path d="m7 17 10-10" /></svg>;
+  if (field === "segment") return <svg {...common}><path d="M4 5h16l-6 7v5l-4 2v-7z" /></svg>;
+  if (field === "list") return <svg {...common}><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></svg>;
+  if (field === "leadStage") return <svg {...common}><path d="m4 16 5-5 4 3 7-8" /><path d="M16 6h4v4" /></svg>;
+  if (field === "mauStatus") return <svg {...common}><circle cx="8" cy="8" r="3" /><circle cx="16" cy="9" r="2.5" /><path d="M3.5 20c.5-3.5 2.4-5.5 5.5-5.5s5 2 5.5 5.5M14 15c2.8.2 4.6 1.7 5 4.5" /></svg>;
+  if (field === "conversationStatus") return <svg {...common}><path d="M4 5h16v12H8l-4 3z" /></svg>;
+  if (field === "campaigns") return <svg {...common}><path d="M4 14V9a2 2 0 0 1 2-2h3l9-4v17l-9-4H6a2 2 0 0 1-2-2Z" /><path d="M9 16l2 5h4" /></svg>;
+  if (field === "source" || field === "firstMessage") return <svg {...common}><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>;
+  return <svg {...common}><circle cx="12" cy="8" r="3" /><path d="M5 20c.6-3.5 2.8-5.5 7-5.5s6.4 2 7 5.5" /></svg>;
+}
+
 function WhatsAppSegmentBuilder({ onClose, onSaved, initial }: { onClose: () => void; onSaved: (segment: SavedSegment) => void; initial?: SavedSegment }) {
   const tags = Array.from(new Set(segmentContacts.flatMap(contact => contact.tags))).sort();
   const filterOptions: Array<[SegmentField, string, string[]]> = [
-    ["tags", "Tags", tags], ["createdDate", "Created Date", ["Today", "Last 7 days", "Last 30 days"]], ["optedIn", "Opted In", ["Yes", "No"]], ["blocked", "Blocked", ["Yes", "No"]],
-    ["segment", "Segment", ["No segment", "Existing segment"]], ["list", "List", ["No list", "Existing list"]], ["city", "City", ["Mumbai", "Delhi", "Bengaluru"]], ["state", "State", ["Maharashtra", "Delhi", "Karnataka"]], ["last_product_purchased", "last_product_purchased", ["No purchase", "Premium plan", "Starter plan"]],
+    ["tags", "Tags", tags], ["createdDate", "Created Date", ["Today", "Last 7 days", "Last 30 days"]], ["lastSeen", "Last Seen", ["Today", "Last 7 days", "Last 30 days"]], ["optedIn", "Opted In", ["Yes", "No"]], ["blocked", "Blocked", ["Yes", "No"]], ["segment", "Segment", ["No segment", "Existing segment"]], ["list", "List", ["No list", "Existing list"]], ["requested", "Requested", ["Yes", "No"]], ["intervened", "Intervened", ["Yes", "No"]], ["leadStage", "Lead Stage", ["New", "Qualified", "Won"]], ["mauStatus", "MAU Status", ["Active", "Inactive"]], ["conversationStatus", "WhatsApp Conversation Status", ["Active", "Inactive", "Closed"]],
+    ["name", "Name", ["Shreeji Enterprises", "Asha Rao", "Vikram S"]], ["mobileNumber", "Mobile Number", ["Starts with", "Contains"]], ["source", "Source", ["Organic", "Campaign", "Import"]], ["firstMessage", "First Message", ["Contains text", "Exists"]], ["campaigns", "Campaigns", ["October Hindi Demo", "Product Launch Broadcast"]], ["intervenedByAgent", "Intervened By Agent", ["Yes", "No"]], ["closed", "Closed", ["Yes", "No"]], ["city", "City", ["Mumbai", "Delhi", "Bengaluru"]], ["state", "State", ["Maharashtra", "Delhi", "Karnataka"]], ["last_product_purchased", "last_product_purchased", ["No purchase", "Premium plan", "Starter plan"]],
   ];
   const [name, setName] = useState(initial?.name ?? "");
   const [filters, setFilters] = useState<SegmentFilter[]>(initial?.rules ?? (initial?.rule ? [{ field: "optedIn", mode: "has", value: "Yes" }, { field: "blocked", mode: "has", value: "No" }, { field: "tags", mode: initial.rule.mode, value: initial.rule.tag }] : []));
@@ -223,7 +239,8 @@ function WhatsAppSegmentBuilder({ onClose, onSaved, initial }: { onClose: () => 
     if (filter.field === "tags") actual = contact.tags.join("|");
     else if (filter.field === "optedIn") actual = contact.optedIn ? "Yes" : "No";
     else if (filter.field === "blocked") actual = contact.blocked ? "Yes" : "No";
-    else if (filter.field === "createdDate") actual = contact.name === "Nandini D" ? "Last 7 days" : "Last 30 days";
+    else if (filter.field === "createdDate" || filter.field === "lastSeen") actual = contact.name === "Nandini D" ? "Last 7 days" : "Last 30 days";
+    else if (filter.field === "name") actual = contact.name;
     else actual = "No value";
     const found = actual.toLowerCase().includes(filter.value.toLowerCase());
     return filter.mode === "has" ? found : !found;
@@ -244,7 +261,7 @@ function WhatsAppSegmentBuilder({ onClose, onSaved, initial }: { onClose: () => 
     <div className="whatsapp-segment-filter-area">
       <div className="whatsapp-segment-filter-chips">{filters.map((filter, index) => { const fixed = !initial && (filter.field === "optedIn" || filter.field === "blocked"); return <button type="button" disabled={fixed} aria-disabled={fixed} className={`whatsapp-segment-filter-chip${fixed ? " is-fixed" : ""}`} key={`${filter.field}-${index}`} onClick={() => { if (!fixed) editFilter(index); }}>{filter.field === "optedIn" ? <span className="whatsapp-segment-filter-status-icon">◉</span> : filter.field === "blocked" ? <span className="whatsapp-segment-filter-status-icon">⊘</span> : <svg className="whatsapp-segment-filter-tag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m20 13-7 7a2 2 0 0 1-3 0l-7-7V4h9l8 8a1 1 0 0 1 0 1Z" /><circle cx="8" cy="8" r="1" /></svg>}<span className="whatsapp-segment-filter-chip-copy">{fieldLabel(filter.field)} {filter.mode} {filter.value}</span></button>; })}</div>
       <button type="button" className="whatsapp-segment-add-filter" onClick={openAddFilter}>＋ Add filter</button>
-      {filterMenuOpen && <div className="whatsapp-segment-filter-menu"><input placeholder="Search filters..." onChange={event => { const query = event.target.value.toLowerCase(); const menu = event.currentTarget.parentElement; menu?.querySelectorAll<HTMLButtonElement>("[data-filter]").forEach(button => { button.hidden = !button.dataset.filter?.includes(query); }); }} autoFocus /><small>QUICK FILTERS</small>{filterOptions.slice(0, 6).map(([field, label]) => <button type="button" data-filter={label.toLowerCase()} key={field} onClick={() => chooseField(field)}>{label}</button>)}<small>ATTRIBUTES</small>{filterOptions.slice(6).map(([field, label]) => <button type="button" data-filter={label.toLowerCase()} key={field} onClick={() => chooseField(field)}>{label}</button>)}</div>}
+      {filterMenuOpen && <div className="whatsapp-segment-filter-menu"><input placeholder="Search filters..." onChange={event => { const query = event.target.value.toLowerCase(); const menu = event.currentTarget.parentElement; menu?.querySelectorAll<HTMLButtonElement>("[data-filter]").forEach(button => { button.hidden = !button.dataset.filter?.includes(query); }); }} autoFocus /><small>QUICK FILTERS</small>{filterOptions.slice(0, 12).map(([field, label]) => <button type="button" data-filter={label.toLowerCase()} key={field} onClick={() => chooseField(field)}><SegmentFilterIcon field={field} /><span>{label}</span></button>)}<small>ATTRIBUTES</small>{filterOptions.slice(12).map(([field, label]) => <button type="button" data-filter={label.toLowerCase()} key={field} onClick={() => chooseField(field)}><SegmentFilterIcon field={field} /><span>{label}</span></button>)}</div>}
       {draftField && selectedOption && <div className="whatsapp-segment-filter-editor"><label className={draftMode === "has" ? "selected" : ""}><input type="radio" checked={draftMode === "has"} onChange={() => setDraftMode("has")} /> has</label><label className={draftMode === "not has" ? "selected" : ""}><input type="radio" checked={draftMode === "not has"} onChange={() => setDraftMode("not has")} /> not has</label><div className="whatsapp-segment-value-picker"><button type="button" className="whatsapp-segment-value-trigger" onClick={() => setValueMenuOpen(open => !open)}>{draftValue || "Select value..."}<span>⌄</span></button>{valueMenuOpen && <div className="whatsapp-segment-value-menu"><input value={valueSearch} onChange={event => setValueSearch(event.target.value)} placeholder="Search values..." autoFocus />{selectedOption[2].filter(value => value.toLowerCase().includes(valueSearch.toLowerCase())).map(value => <button type="button" className={draftValue === value ? "selected" : ""} key={value} onClick={() => { setDraftValue(value); setValueMenuOpen(false); }}>{value}{draftValue === value && <span>✓</span>}</button>)}</div>}</div><button type="button" onClick={saveFilter}>Done</button></div>}
     </div>
     {hasCompletedFilter && <><div className="whatsapp-segment-preview-heading"><strong>Matching contacts</strong><span><svg className="whatsapp-segment-people-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><path d="M3.5 20c.6-3.5 2.4-5.5 5.5-5.5s4.9 2 5.5 5.5M16 9.5a2.5 2.5 0 1 0 0-5M15 15c2.8.2 4.6 1.9 5.2 5" /></svg>{matchingContacts.length} contacts</span></div><div className="whatsapp-segment-preview-table"><div><span>Name</span><span>Tags</span><span>Status</span></div>{matchingContacts.map(contact => <div key={contact.name}><strong>{contact.name}</strong><span>{contact.tags.length ? contact.tags.join(" · ") : "No tags"}</span><span>Opted in</span></div>)}</div></>}
@@ -263,7 +280,7 @@ function WhatsAppSegmentsView() {
   useEffect(() => { try { setSegments(JSON.parse(window.localStorage.getItem(segmentStorageKey) || "[]") as SavedSegment[]); } catch { setSegments([]); } }, []);
   if (building) return <WhatsAppSegmentBuilder initial={editingSegment || undefined} onClose={() => { setBuilding(false); setEditingSegment(null); }} onSaved={segment => { setSegments(current => editingSegment ? current.map(item => item.id === segment.id ? segment : item) : [...current, segment]); setBuilding(false); setEditingSegment(null); }} />;
   if (!segments.length) return <WhatsAppEmptyState title="No segments yet" text="Create segments to organize and filter your contacts more efficiently." action="Create New Segment" actionClassName="whatsapp-campaign-new-button" onAction={() => setBuilding(true)} />;
-  const ruleLabel = (field: SegmentField) => ({ optedIn: "Opted In", blocked: "Blocked", tags: "Tags", createdDate: "Created Date", segment: "Segment", list: "List", city: "City", state: "State", last_product_purchased: "Last product purchased" }[field]);
+  const ruleLabel = (field: SegmentField) => ({ optedIn: "Opted In", blocked: "Blocked", tags: "Tags", createdDate: "Created Date", lastSeen: "Last Seen", segment: "Segment", list: "List", requested: "Requested", intervened: "Intervened", leadStage: "Lead Stage", mauStatus: "MAU Status", conversationStatus: "WhatsApp Conversation Status", name: "Name", mobileNumber: "Mobile Number", source: "Source", firstMessage: "First Message", campaigns: "Campaigns", closed: "Closed", intervenedByAgent: "Intervened By Agent", city: "City", state: "State", last_product_purchased: "Last product purchased" }[field]);
   const segmentRules = (segment: SavedSegment): SegmentFilter[] => segment.rules ?? [{ field: "optedIn", mode: "has", value: "Yes" }, { field: "blocked", mode: "has", value: "No" }, ...(segment.rule ? [{ field: "tags" as SegmentField, mode: segment.rule.mode, value: segment.rule.tag }] : [])];
   const removeSegment = () => {
     if (!deleteTarget) return;
