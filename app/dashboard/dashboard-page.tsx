@@ -214,6 +214,8 @@ function WhatsAppSegmentBuilder({ onClose, onSaved, initial }: { onClose: () => 
   const [name, setName] = useState(initial?.name ?? "");
   const [filters, setFilters] = useState<SegmentFilter[]>(initial?.rules ?? (initial?.rule ? [{ field: "optedIn", mode: "has", value: "Yes" }, { field: "blocked", mode: "has", value: "No" }, { field: "tags", mode: initial.rule.mode, value: initial.rule.tag }] : []));
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
+  const [filterMenuStyle, setFilterMenuStyle] = useState<React.CSSProperties>({});
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [draftField, setDraftField] = useState<SegmentField | null>(null);
   const [draftMode, setDraftMode] = useState<SegmentFilter["mode"]>("has");
@@ -225,6 +227,19 @@ function WhatsAppSegmentBuilder({ onClose, onSaved, initial }: { onClose: () => 
     if (!filters.length) setFilters([{ field: "optedIn", mode: "has", value: "Yes" }, { field: "blocked", mode: "has", value: "No" }]);
     setFilterMenuOpen(open => !open); setEditingIndex(null); setDraftField(null); setDraftValue("");
   };
+  useEffect(() => {
+    if (!filterMenuOpen) { setFilterMenuStyle({}); return; }
+    const updateFilterMenuPosition = () => {
+      const button = filterButtonRef.current;
+      if (!button || window.innerWidth > 800) return;
+      const rect = button.getBoundingClientRect();
+      setFilterMenuStyle({ position: "fixed", top: rect.bottom + 8, left: Math.max(16, rect.left), width: Math.min(260, window.innerWidth - 32), maxHeight: Math.max(180, window.innerHeight - rect.bottom - 24), overflowY: "auto", zIndex: 9999 });
+    };
+    updateFilterMenuPosition();
+    window.addEventListener("resize", updateFilterMenuPosition);
+    window.addEventListener("scroll", updateFilterMenuPosition, true);
+    return () => { window.removeEventListener("resize", updateFilterMenuPosition); window.removeEventListener("scroll", updateFilterMenuPosition, true); };
+  }, [filterMenuOpen]);
   const chooseField = (field: SegmentField) => { const option = filterOptions.find(([item]) => item === field); setDraftField(field); setDraftMode("has"); setDraftValue(""); setValueSearch(""); setValueMenuOpen(false); setFilterMenuOpen(false); };
   const editFilter = (index: number) => { const filter = filters[index]; setEditingIndex(index); setDraftField(filter.field); setDraftMode(filter.mode); setDraftValue(filter.value); setValueSearch(""); setValueMenuOpen(false); setFilterMenuOpen(false); };
   const saveFilter = () => {
@@ -260,8 +275,8 @@ function WhatsAppSegmentBuilder({ onClose, onSaved, initial }: { onClose: () => 
     <label className="whatsapp-segment-name"><strong>Segment name</strong><input value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Hindi demo contacts" autoFocus /></label>
     <div className="whatsapp-segment-filter-area">
       <div className="whatsapp-segment-filter-chips">{filters.map((filter, index) => { const fixed = !initial && (filter.field === "optedIn" || filter.field === "blocked"); return <button type="button" disabled={fixed} aria-disabled={fixed} className={`whatsapp-segment-filter-chip${fixed ? " is-fixed" : ""}`} key={`${filter.field}-${index}`} onClick={() => { if (!fixed) editFilter(index); }}>{filter.field === "optedIn" ? <span className="whatsapp-segment-filter-status-icon">◉</span> : filter.field === "blocked" ? <span className="whatsapp-segment-filter-status-icon">⊘</span> : <svg className="whatsapp-segment-filter-tag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m20 13-7 7a2 2 0 0 1-3 0l-7-7V4h9l8 8a1 1 0 0 1 0 1Z" /><circle cx="8" cy="8" r="1" /></svg>}<span className="whatsapp-segment-filter-chip-copy">{fieldLabel(filter.field)} {filter.mode} {filter.value}</span></button>; })}</div>
-      <button type="button" className="whatsapp-segment-add-filter" onClick={openAddFilter}>＋ Add filter</button>
-      {filterMenuOpen && <div className="whatsapp-segment-filter-menu"><input placeholder="Search filters..." onChange={event => { const query = event.target.value.toLowerCase(); const menu = event.currentTarget.parentElement; menu?.querySelectorAll<HTMLButtonElement>("[data-filter]").forEach(button => { button.hidden = !button.dataset.filter?.includes(query); }); }} autoFocus /><small>QUICK FILTERS</small>{filterOptions.slice(0, 12).map(([field, label]) => <button type="button" data-filter={label.toLowerCase()} key={field} onClick={() => chooseField(field)}><SegmentFilterIcon field={field} /><span>{label}</span></button>)}<small>ATTRIBUTES</small>{filterOptions.slice(12).map(([field, label]) => <button type="button" data-filter={label.toLowerCase()} key={field} onClick={() => chooseField(field)}><SegmentFilterIcon field={field} /><span>{label}</span></button>)}</div>}
+      <button ref={filterButtonRef} type="button" className="whatsapp-segment-add-filter" onClick={openAddFilter}>＋ Add filter</button>
+      {filterMenuOpen && <div className="whatsapp-segment-filter-menu" style={filterMenuStyle}><input placeholder="Search filters..." onChange={event => { const query = event.target.value.toLowerCase(); const menu = event.currentTarget.parentElement; menu?.querySelectorAll<HTMLButtonElement>("[data-filter]").forEach(button => { button.hidden = !button.dataset.filter?.includes(query); }); }} autoFocus /><small>QUICK FILTERS</small>{filterOptions.slice(0, 12).map(([field, label]) => <button type="button" data-filter={label.toLowerCase()} key={field} onClick={() => chooseField(field)}><SegmentFilterIcon field={field} /><span>{label}</span></button>)}<small>ATTRIBUTES</small>{filterOptions.slice(12).map(([field, label]) => <button type="button" data-filter={label.toLowerCase()} key={field} onClick={() => chooseField(field)}><SegmentFilterIcon field={field} /><span>{label}</span></button>)}</div>}
       {draftField && selectedOption && <div className="whatsapp-segment-filter-editor"><label className={draftMode === "has" ? "selected" : ""}><input type="radio" checked={draftMode === "has"} onChange={() => setDraftMode("has")} /> has</label><label className={draftMode === "not has" ? "selected" : ""}><input type="radio" checked={draftMode === "not has"} onChange={() => setDraftMode("not has")} /> not has</label><div className="whatsapp-segment-value-picker"><button type="button" className="whatsapp-segment-value-trigger" onClick={() => setValueMenuOpen(open => !open)}>{draftValue || "Select value..."}<span>⌄</span></button>{valueMenuOpen && <div className="whatsapp-segment-value-menu"><input value={valueSearch} onChange={event => setValueSearch(event.target.value)} placeholder="Search values..." autoFocus />{selectedOption[2].filter(value => value.toLowerCase().includes(valueSearch.toLowerCase())).map(value => <button type="button" className={draftValue === value ? "selected" : ""} key={value} onClick={() => { setDraftValue(value); setValueMenuOpen(false); }}>{value}{draftValue === value && <span>✓</span>}</button>)}</div>}</div><button type="button" onClick={saveFilter}>Done</button></div>}
     </div>
     {hasCompletedFilter && <><div className="whatsapp-segment-preview-heading"><strong>Matching contacts</strong><span><svg className="whatsapp-segment-people-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><path d="M3.5 20c.6-3.5 2.4-5.5 5.5-5.5s4.9 2 5.5 5.5M16 9.5a2.5 2.5 0 1 0 0-5M15 15c2.8.2 4.6 1.9 5.2 5" /></svg>{matchingContacts.length} contacts</span></div><div className="whatsapp-segment-preview-table"><div><span>Name</span><span>Tags</span><span>Status</span></div>{matchingContacts.map(contact => <div key={contact.name}><strong>{contact.name}</strong><span>{contact.tags.length ? contact.tags.join(" · ") : "No tags"}</span><span>Opted in</span></div>)}</div></>}
