@@ -310,4 +310,10 @@
   .whatsapp-segment-inline-actions{gap:6px}
   .whatsapp-segment-inline-actions button{min-width:0;padding:8px 9px;font-size:10px}
   .whatsapp-segment-export-menu{right:0;min-width:125px}
+  .whatsapp-segment-builder-new{width:calc(100% - 32px);max-height:calc(100dvh - 32px);margin:16px auto;overflow-y:auto!important;padding:16px!important;box-shadow:0 8px 24px #17391f12}
+  .whatsapp-segment-builder-new>header{padding-bottom:14px;border-bottom:1px solid #edf1ee}
+  .whatsapp-segment-builder-new>header h2{font-size:18px}
+  .whatsapp-segment-builder-new>header p{max-width:260px;line-height:1.4}
+  .whatsapp-segment-builder-new .whatsapp-segment-name{margin-top:2px}
+  .whatsapp-segment-builder-new .whatsapp-segment-name input{min-height:40px}
 }
