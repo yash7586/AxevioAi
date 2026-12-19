@@ -47,12 +47,12 @@
 @media(max-width:1200px){
   .whatsapp-segments-page:not(.is-building) .whatsapp-page-heading{display:none!important}
   .whatsapp-segments-page:not(.is-building) .whatsapp-page-content{padding:0!important;min-height:calc(100dvh - 61px);background:#f5f7f6}
-  .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-page{min-width:0;gap:12px;margin:0;padding:0 12px 24px;background:#f5f7f6}
+  .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-page{min-width:0;gap:10px;margin:0;padding:8px 12px 24px;background:#f5f7f6}
   .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-page::before{display:none!important}
-  .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-filters{box-sizing:border-box;width:100%;min-width:0;padding:14px;border:1px solid #dfe8e2;border-radius:12px;box-shadow:none}
-  .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-chips{gap:9px;flex-wrap:wrap;min-width:0;overflow:visible;padding-bottom:2px}
-  .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-chip{min-height:38px;padding:8px 13px;font-size:12px;white-space:nowrap}
-  .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-filter-actions{margin-top:12px;gap:14px}
+  .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-filters{box-sizing:border-box;width:100%;min-width:0;padding:10px 12px;border:1px solid #dfe8e2;border-radius:12px;box-shadow:none}
+  .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-chips{gap:7px;flex-wrap:wrap;min-width:0;overflow:visible;padding-bottom:1px}
+  .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-chip{min-height:34px;padding:6px 10px;font-size:12px;white-space:nowrap}
+  .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-filter-actions{margin-top:8px;gap:12px}
   .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-contacts{min-width:0;padding:0 2px}
   .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-contacts>header{align-items:center;flex-direction:row;justify-content:space-between;margin:0 0 8px}
   .whatsapp-segments-page:not(.is-building) .whatsapp-segment-inline-actions{display:flex!important;width:auto;gap:8px;flex-wrap:nowrap}
