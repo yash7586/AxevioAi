@@ -285,7 +285,7 @@
 .whatsapp-segment-export-menu button:hover,.whatsapp-segment-export-menu button:focus-visible{background:#eaf8f0;color:#087d58;outline:0}
 .whatsapp-segment-builder-new{overflow:visible!important}
 @media(max-width:640px){.whatsapp-segment-builder-new{overflow:visible!important}.whatsapp-segment-builder-new .whatsapp-segment-filter-menu,.whatsapp-segment-builder-new .whatsapp-segment-filter-editor{max-height:calc(100dvh - 190px);overflow-y:auto}}
-@media(max-width:640px){.whatsapp-segment-builder-new .whatsapp-segment-filter-menu{position:fixed!important;top:auto!important;bottom:16px!important;left:16px!important;width:calc(100vw - 32px)!important;max-height:calc(100dvh - 250px)!important;overflow-y:auto!important;z-index:9999!important}}
+@media(max-width:640px){.whatsapp-segment-builder-new .whatsapp-segment-filter-menu{position:fixed!important;top:50vh!important;bottom:auto!important;left:16px!important;width:min(292px,calc(100vw - 32px))!important;max-height:45vh!important;overflow-y:auto!important;z-index:9999!important}}
 .whatsapp-segment-builder-new{width:100%;max-height:none;margin:0 auto;overflow:visible!important}
 @media(max-width:640px){.whatsapp-segment-builder-new{width:100%;max-height:none;margin:0;padding:10px 14px 14px!important;overflow:visible!important;box-shadow:none}.whatsapp-segment-builder-new>header{padding-top:0}.whatsapp-segment-builder-new .whatsapp-segment-name{margin-top:0}.whatsapp-segment-builder-new .whatsapp-segment-filter-area{padding-top:6px}.whatsapp-segment-builder-new .whatsapp-segment-filter-menu,.whatsapp-segment-builder-new .whatsapp-segment-filter-editor{max-height:calc(100dvh - 190px);overflow-y:auto}}
 @media(max-width:640px){
