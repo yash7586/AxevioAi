@@ -160,9 +160,9 @@
 .whatsapp-sample-contact-trigger:hover strong{color:#078b58}
 .whatsapp-contact-backdrop{position:fixed;inset:0;z-index:140;display:grid;place-items:center;padding:22px;background:#20232270;backdrop-filter:blur(3px)}
 .whatsapp-contact-dialog{display:grid;width:min(900px,100%);height:min(660px,calc(100dvh - 44px));grid-template-columns:205px minmax(0,1fr);overflow:hidden;border:1px solid #e5e7e7;border-radius:20px;background:#fff;box-shadow:0 24px 72px #171c1a38;color:#292a30}
-.whatsapp-contact-sidebar{padding:22px 14px;background:#f4f5f7;border-right:1px solid #e7e8ec}
+.whatsapp-contact-sidebar{display:flex;min-height:0;flex-direction:column;overflow:hidden;padding:22px 14px;background:#f4f5f7;border-right:1px solid #e7e8ec}
 .whatsapp-contact-sidebar h2{margin:0 8px 22px;font-size:20px;letter-spacing:-.03em}
-.whatsapp-contact-sidebar nav{display:grid;max-height:calc(100% - 42px);gap:6px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#d5e7da transparent}
+.whatsapp-contact-sidebar nav{display:grid;min-height:0;flex:1;gap:6px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b7d8c2 transparent}
 .whatsapp-contact-sidebar nav button{display:flex;min-height:44px;align-items:center;gap:12px;padding:0 12px;border:0;border-radius:11px;background:transparent;color:#575f70;text-align:left;font:inherit;font-size:13px;cursor:pointer}
 .whatsapp-contact-sidebar nav button:hover{background:#eaedf1}
 .whatsapp-contact-sidebar nav button.active{background:#fff;color:#087d58;box-shadow:0 2px 9px #20252b12}
@@ -223,7 +223,7 @@
   .whatsapp-contact-dialog{width:min(100%,560px);height:min(92dvh,660px);max-height:calc(100dvh - 28px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);border:1px solid #e5e7e7;border-radius:20px;box-shadow:0 24px 72px #171c1a38}
   .whatsapp-contact-sidebar{min-width:0;padding:14px 12px 10px;border-right:0;border-bottom:1px solid #e7e8ec}
   .whatsapp-contact-sidebar h2{margin:0 4px 12px;font-size:18px}
-  .whatsapp-contact-sidebar nav{display:flex;max-height:none;gap:6px;margin:0 -12px;padding:0 12px 3px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x proximity}
+  .whatsapp-contact-sidebar nav{display:flex;flex:none;max-height:none;gap:6px;margin:0 -12px;padding:0 12px 3px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x proximity}
   .whatsapp-contact-sidebar nav::-webkit-scrollbar{display:none}
   .whatsapp-contact-sidebar nav button{min-height:44px;flex:0 0 auto;gap:8px;padding:0 12px;border-radius:12px;font-size:12px;white-space:nowrap;scroll-snap-align:center}
   .whatsapp-contact-sidebar nav button:focus-visible{outline:2px solid #32c875;outline-offset:2px}
