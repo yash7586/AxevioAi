@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { WorkspaceIcon, whatsappNavGroups } from "../dashboard-page";
 import WorkspaceMainSidebar from "../workspace-main-sidebar";
 
-const routeByLabel: Record<string, string> = { "Axevio AI": "account", Inbox: "", "Chat Analytics": "analytics", "Chat Assignment": "assignment", Campaigns: "campaigns", Segments: "segments", "Campaign Reports": "campaign-reports", "Basic Automations": "basic-automations", "Custom Auto Reply": "custom-reply", Workflows: "workflows", "AI Intent Matching": "intent-matching", "WhatsApp AI Agent": "ai-agent", "WhatsApp Forms": "forms", "Interactive Lists": "lists", "Commerce Settings": "commerce-settings", Catalog: "catalog", "Checkout Bot": "checkout-bot", "Order Panel": "order-panel" };
+const routeByLabel: Record<string, string> = { "Axevio AI": "account", Inbox: "", "Chat Analytics": "analytics", "Chat Assignment": "assignment", Campaigns: "campaigns", Segments: "segments", Lists: "contact-lists", "Campaign Reports": "campaign-reports", "Basic Automations": "basic-automations", "Custom Auto Reply": "custom-reply", Workflows: "workflows", "AI Intent Matching": "intent-matching", "WhatsApp AI Agent": "ai-agent", "WhatsApp Forms": "forms", "Interactive Lists": "lists", "Commerce Settings": "commerce-settings", Catalog: "catalog", "Checkout Bot": "checkout-bot", "Order Panel": "order-panel" };
 function activeLabel(pathname: string) { const slug = pathname.split("/").filter(Boolean).pop() ?? ""; return Object.entries(routeByLabel).find(([, value]) => value === slug)?.[0] ?? "Inbox"; }
 
 function WhatsAppLayoutContent({ children }: { children: React.ReactNode }) {

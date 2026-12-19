@@ -9,6 +9,7 @@ const pageBySlug: Record<string, string> = {
   assignment: "Chat Assignment",
   campaigns: "Campaigns",
   segments: "Segments",
+  "contact-lists": "Lists",
   "campaign-reports": "Campaign Reports",
   "basic-automations": "Basic Automations",
   "custom-reply": "Custom Auto Reply",
