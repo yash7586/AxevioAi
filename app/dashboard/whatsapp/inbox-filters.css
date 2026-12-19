@@ -40,6 +40,9 @@
   .whatsapp-sample-messages p{max-width:88%;padding:9px 11px;font-size:12px}
   .whatsapp-sample-reply{min-height:54px;flex:none;margin:0;padding:7px 10px;border-width:1px 0 0;border-radius:0;padding-bottom:max(7px,env(safe-area-inset-bottom))}
 }
+/* Keep the mobile workspace header visible above the segment sheet. */
+@media(max-width:1200px){.whatsapp-segments-page.is-building .whatsapp-segment-builder-new.is-mobile-sheet{inset:61px 0 0 0!important;top:61px!important;right:0!important;bottom:0!important;left:0!important;height:calc(100dvh - 61px)!important;min-height:0!important}}
+
 .whatsapp-sample-chat{display:flex;width:100%;align-items:center;gap:10px;padding:13px;border:0;border-bottom:1px solid #ececef;background:#fff;text-align:left;cursor:pointer}
 .whatsapp-sample-chat:hover{background:#f8f8fb}
 .whatsapp-sample-avatar{display:grid;width:40px;height:40px;flex:0 0 40px;place-items:center;border-radius:50%;background:#e8f5ec;color:#24764e;font-size:15px;font-weight:700}
