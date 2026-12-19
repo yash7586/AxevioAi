@@ -270,7 +270,7 @@ function WhatsAppSegmentBuilder({ onClose, onSaved, initial }: { onClose: () => 
     try { const stored = JSON.parse(window.localStorage.getItem(segmentStorageKey) || "[]") as SavedSegment[]; window.localStorage.setItem(segmentStorageKey, JSON.stringify([...stored, segment])); } catch { /* keep the builder usable when storage is unavailable */ }
     onSaved(segment);
   };
-  return <section className="whatsapp-segment-builder whatsapp-segment-builder-new" aria-label="Create segment">
+  return <section className={`whatsapp-segment-builder whatsapp-segment-builder-new${filterMenuOpen ? " is-filter-open" : ""}`} aria-label="Create segment">
     <header><div><span className="whatsapp-segment-eyebrow">AUDIENCE SEGMENT</span><h2>Create New Segment</h2><p>Build a reusable audience from your WhatsApp contacts.</p></div><button type="button" className="whatsapp-segment-close" onClick={onClose} aria-label="Close segment builder">×</button></header>
     <label className="whatsapp-segment-name"><strong>Segment name</strong><input value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Hindi demo contacts" autoFocus /></label>
     <div className="whatsapp-segment-filter-area">
