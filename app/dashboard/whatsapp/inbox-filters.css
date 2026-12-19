@@ -363,3 +363,23 @@
 .whatsapp-segment-builder-new{overflow:visible!important}
 @media(max-width:800px){.whatsapp-segment-builder-new{max-height:calc(100dvh - 32px)!important;overflow:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
 @media(max-width:1200px){.whatsapp-segment-builder-new{height:calc(100dvh - 32px)!important;max-height:calc(100dvh - 32px)!important;overflow:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
+/* The create-preview table owns its overflow; keep the form viewport-sized. */
+@media (max-width: 700px) {
+  .whatsapp-segments-page .whatsapp-segment-builder-new.is-mobile-sheet .whatsapp-segment-preview-table {
+    box-sizing: border-box;
+    width: calc(100% - 16px) !important;
+    min-width: 0 !important;
+    max-width: calc(100% - 16px) !important;
+    max-height: min(320px, 45dvh) !important;
+    overflow: auto !important;
+    touch-action: pan-x pan-y;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .whatsapp-segments-page .whatsapp-segment-builder-new.is-mobile-sheet .whatsapp-segment-preview-table > div {
+    box-sizing: border-box;
+    width: 620px !important;
+    min-width: 620px !important;
+    grid-template-columns: 220px 260px 84px !important;
+  }
+}
