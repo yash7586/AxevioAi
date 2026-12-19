@@ -290,6 +290,7 @@
 @media(max-width:800px){.whatsapp-segment-builder-new .whatsapp-segment-filter-menu{position:absolute!important;top:calc(100% - 3px)!important;bottom:auto!important;left:0!important;width:min(260px,calc(100vw - 32px))!important;max-height:calc(100dvh - 260px)!important;overflow-y:auto!important;z-index:9999!important}}
 @media(max-width:800px){.whatsapp-segment-preview-table,.whatsapp-segment-inline-table{max-width:100%;max-height:340px;overflow:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}.whatsapp-segment-preview-table>div{min-width:520px!important}}
 @media(max-width:800px){.whatsapp-segment-builder-new{max-height:calc(100dvh - 32px)!important;overflow:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
+@media(max-width:800px){.whatsapp-segment-builder-new{max-height:calc(100dvh - 32px)!important;overflow:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
 @media(max-width:800px){.whatsapp-segment-builder-new.is-filter-open{min-height:calc(100dvh - 16px);padding-bottom:24px!important}}
 .whatsapp-segment-builder-new{width:100%;max-height:none;margin:0 auto;overflow:visible!important}
 @media(max-width:640px){.whatsapp-segment-builder-new{width:100%;max-height:none;margin:0;padding:10px 14px 14px!important;overflow:visible!important;box-shadow:none}.whatsapp-segment-builder-new>header{padding-top:0}.whatsapp-segment-builder-new .whatsapp-segment-name{margin-top:0}.whatsapp-segment-builder-new .whatsapp-segment-filter-area{padding-top:6px}.whatsapp-segment-builder-new .whatsapp-segment-filter-menu,.whatsapp-segment-builder-new .whatsapp-segment-filter-editor{max-height:calc(100dvh - 190px);overflow-y:auto}}
@@ -327,3 +328,5 @@
   .whatsapp-segment-builder-new .whatsapp-segment-name{margin-top:2px}
   .whatsapp-segment-builder-new .whatsapp-segment-name input{min-height:40px}
 }
+.whatsapp-segment-builder-new{overflow:visible!important}
+@media(max-width:800px){.whatsapp-segment-builder-new{max-height:calc(100dvh - 32px)!important;overflow:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
