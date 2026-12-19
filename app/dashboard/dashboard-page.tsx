@@ -241,7 +241,7 @@ function WhatsAppSegmentBuilder({ onClose, onSaved, initial }: { onClose: () => 
     return () => { window.removeEventListener("resize", updateFilterMenuPosition); window.removeEventListener("scroll", updateFilterMenuPosition, true); };
   }, [filterMenuOpen]);
   useEffect(() => {
-    if (window.innerWidth > 1000) return;
+    if (window.innerWidth > 1200) return;
     const previousBodyOverflow = document.body.style.overflow;
     const previousDocumentOverflow = document.documentElement.style.overflow;
     const previousBodyPosition = document.body.style.position;
